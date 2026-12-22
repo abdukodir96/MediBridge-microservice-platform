@@ -11,6 +11,10 @@ const ContentTranslationSchema = new Schema(
 		entityId: { type: String, required: true },
 		locale: { type: String, required: true },
 		fields: { type: Schema.Types.Mixed, required: true },
+		// The original text each field was translated from. A field is only
+		// reused while its source is unchanged, so an edit by the clinic
+		// refreshes the translation.
+		sources: { type: Schema.Types.Mixed, default: {} },
 	},
 	{ timestamps: true },
 );

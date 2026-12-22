@@ -9,6 +9,7 @@ interface ContentTranslationDoc {
 	entityId: string;
 	locale: string;
 	fields: Record<string, string>;
+	sources?: Record<string, string>;
 }
 
 // Maps a URL locale segment (lowercase, from next-intl) to the AI service's
@@ -30,46 +31,53 @@ export class TranslationService {
 	// input UI exists for clinic owners), so there's no real "which language
 	// is this in" question to ask.
 	//
+	// Cached per field, not per entity: a list page asks only for clinicName
+	// while the profile page asks for clinicName + clinicDesc, so one caller's
+	// result must never be taken as the complete set for another.
+	//
 	// Fail-open per field: if the AI service is down/misconfigured/errors,
 	// that field falls back to its original English text rather than
-	// blocking the page — same philosophy as chat translation. The *whole*
-	// result is only cached if every field translated successfully, so a
-	// transient outage doesn't freeze a page in English forever; the next
-	// request just retries.
+	// blocking the page — same philosophy as chat translation. Only fields
+	// that really were translated are cached, so a transient outage doesn't
+	// freeze a page in English forever; the next request just retries.
 	public async translateFields(
 		entityType: TranslatableEntityType,
 		entityId: string,
 		locale: string,
 		fields: Record<string, string>,
 	): Promise<Record<string, string>> {
+		// hasOwn: `locale` is client input, and "constructor" etc. exist on
+		// every object
+		if (!Object.hasOwn(LOCALE_TO_LANG, locale)) return fields;
 		const targetLang = LOCALE_TO_LANG[locale];
-		if (!targetLang) return fields;
 
 		const cached = await this.translationModel.findOne({ entityType, entityId, locale }).exec();
-		if (cached) return cached.fields;
 
 		const translated: Record<string, string> = {};
-		let allSucceeded = true;
+		const fresh: Record<string, string> = {};
 
 		for (const [key, text] of Object.entries(fields)) {
 			if (!text) {
 				translated[key] = text;
 				continue;
 			}
+			if (cached?.fields?.[key] && cached.sources?.[key] === text) {
+				translated[key] = cached.fields[key];
+				continue;
+			}
 			const result = await this.callAiTranslate(text, 'EN', targetLang);
+			translated[key] = result ?? text;
 			if (result) {
-				translated[key] = result;
-			} else {
-				translated[key] = text;
-				allSucceeded = false;
+				fresh[`fields.${key}`] = result;
+				fresh[`sources.${key}`] = text;
 			}
 		}
 
-		if (allSucceeded) {
+		if (Object.keys(fresh).length > 0) {
 			await this.translationModel
 				.findOneAndUpdate(
 					{ entityType, entityId, locale },
-					{ fields: translated },
+					{ $set: fresh },
 					{ upsert: true },
 				)
 				.exec();
@@ -84,7 +92,8 @@ export class TranslationService {
 		targetLang: string,
 	): Promise<string | null> {
 		try {
-			const res = await fetch(`${process.env.AI_SERVICE_URL}/translate`, {
+			const aiUrl = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+			const res = await fetch(`${aiUrl}/translate`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ text, sourceLang, targetLang }),
