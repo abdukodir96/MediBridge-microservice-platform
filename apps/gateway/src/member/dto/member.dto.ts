@@ -123,6 +123,11 @@ export class LoginInput {
 	@Length(6, 30)
 	@Field(() => String)
 	memberPassword: string;
+
+	// Core asks for it after repeated failures
+	@IsOptional()
+	@Field(() => String, { nullable: true })
+	captchaToken?: string;
 }
 
 @InputType()

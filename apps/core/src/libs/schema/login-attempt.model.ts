@@ -15,4 +15,8 @@ const LoginAttemptSchema = new Schema(
 // logging in from elsewhere.
 LoginAttemptSchema.index({ email: 1, ipAddress: 1 }, { unique: true });
 
+// Forget a pair 24h after its last failure — keeps the collection from
+// growing forever with addresses that are never tried again.
+LoginAttemptSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 24 * 60 * 60 });
+
 export default LoginAttemptSchema;

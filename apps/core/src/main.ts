@@ -1,11 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // How many reverse proxies stand in front of this service. 0 (default)
+  // ignores X-Forwarded-For completely; set it to the real number in
+  // production, or every visitor shares the proxy's IP in the rate limits.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
   app.use(
     helmet({
       // Apollo's GraphQL Playground (dev only) needs inline scripts/styles and

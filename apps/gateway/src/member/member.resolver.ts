@@ -2,7 +2,8 @@ import { Inject, UseGuards } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ClientProxy } from '@nestjs/microservices';
 import type { Request } from 'express';
-import { firstValueFrom } from 'rxjs';
+import { Throttle } from '@nestjs/throttler';
+import { sendToCore } from '../libs/core-request';
 import {
 	Member,
 	MemberInput,
@@ -14,6 +15,9 @@ import {
 	type GatewayAuthMember,
 } from '../auth/gateway-auth.guard';
 import { AuthMember } from '../auth/auth-member.decorator';
+
+// Same limit as Core's own login/signup
+const AUTH_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
 // The TCP transport JSON-serializes the RPC response, which turns Date
 // fields into ISO strings — but the GraphQL DateTime scalar's serialize()
@@ -31,26 +35,25 @@ export class MemberResolver {
 		@Inject('CORE_SERVICE') private readonly coreClient: ClientProxy,
 	) {}
 
+	@Throttle(AUTH_THROTTLE)
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Gateway: signup → TCP → Core');
-		const result = await firstValueFrom(
-			this.coreClient.send({ cmd: 'member.signup' }, input),
-		);
+		const result = await sendToCore(this.coreClient, 'member.signup', input);
 		return toMember(result);
 	}
 
+	@Throttle(AUTH_THROTTLE)
 	@Mutation(() => Member)
 	public async login(
 		@Args('input') input: LoginInput,
 		@Context() context: { req: Request },
 	): Promise<Member> {
 		console.log('Gateway: login → TCP → Core');
-		const ipAddress =
-			(context.req.headers['x-forwarded-for'] as string) ?? context.req.ip ?? 'unknown';
-		const result = await firstValueFrom(
-			this.coreClient.send({ cmd: 'member.login' }, { input, ipAddress }),
-		);
+		const result = await sendToCore(this.coreClient, 'member.login', {
+			input,
+			ipAddress: context.req.ip ?? 'unknown',
+		});
 		return toMember(result);
 	}
 
@@ -59,11 +62,10 @@ export class MemberResolver {
 	public async getMyProfile(
 		@AuthMember() authMember: GatewayAuthMember,
 	): Promise<Member> {
-		const result = await firstValueFrom(
-			this.coreClient.send(
-				{ cmd: 'member.getMyProfile' },
-				authMember._id,
-			),
+		const result = await sendToCore(
+			this.coreClient,
+			'member.getMyProfile',
+			authMember._id,
 		);
 		return toMember(result);
 	}
@@ -74,12 +76,10 @@ export class MemberResolver {
 		@AuthMember() authMember: GatewayAuthMember,
 		@Args('input') input: UpdateMemberEmailInput,
 	): Promise<Member> {
-		const result = await firstValueFrom(
-			this.coreClient.send(
-				{ cmd: 'member.updateMyEmail' },
-				{ memberId: authMember._id, input },
-			),
-		);
+		const result = await sendToCore(this.coreClient, 'member.updateMyEmail', {
+			memberId: authMember._id,
+			input,
+		});
 		return toMember(result);
 	}
 

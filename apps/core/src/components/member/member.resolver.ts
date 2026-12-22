@@ -35,12 +35,11 @@ export class MemberResolver {
 		@Context() context: { req: Request },
 	): Promise<Member> {
 		console.log('Mutation: login');
-		// x-forwarded-for is client-supplied and spoofable behind a proxy that
-		// doesn't overwrite it — fine here since the lockout only protects the
-		// account, not a resource an attacker gains by evading it (worst case
-		// they reset their own counter, no different from switching IPs for real).
-		const ip = (context.req.headers['x-forwarded-for'] as string) ?? context.req.ip ?? 'unknown';
-		return await this.memberService.login(input, ip);
+		// req.ip, never the raw X-Forwarded-For header: a client can send any
+		// value there, and a new "IP" per request would reset the lockout and
+		// captcha counters every time. Express reads that header itself only
+		// when TRUST_PROXY_HOPS says a real proxy is in front (see main.ts).
+		return await this.memberService.login(input, context.req.ip ?? 'unknown');
 	}
 
 	@Query(() => Member)

@@ -68,7 +68,7 @@ export class MemberService {
 			// JSON-serialized via the document's toJSON(), which only
 			// includes schema paths and would silently drop it — return a
 			// plain object instead so it works over both transports.
-			return { ...result.toObject(), accessToken } as Member;
+			return this.toAuthResponse(result, accessToken);
 		} catch (err) {
 			const error = err as { message?: string; code?: number };
 			console.log('Error, signup:', error.message);
@@ -80,7 +80,11 @@ export class MemberService {
 	}
 
 	public async login(input: LoginInput, ipAddress: string): Promise<Member> {
-		const { memberEmail, memberPassword, captchaToken } = input;
+		const { memberPassword, captchaToken } = input;
+		// Same normalization as the schema's trim/lowercase — otherwise
+		// "User@x.com" and "user@x.com" log in to one account but get separate
+		// attempt counters, which dodges the lockout.
+		const memberEmail = input.memberEmail.trim().toLowerCase();
 
 		await this.loginProtection.assertNotLocked(memberEmail, ipAddress);
 
@@ -139,20 +143,42 @@ export class MemberService {
 
 		// Create the token — same toObject() + spread reasoning as signup()
 		const accessToken = await this.authService.createToken(member);
-		return { ...member.toObject(), accessToken } as Member;
+		return this.toAuthResponse(member, accessToken);
 	}
 
+	// The document loaded for signup/login still holds the password hash.
+	// GraphQL would drop it, but over TCP the whole object is serialized, so
+	// remove it before it leaves this service.
+	private toAuthResponse(
+		member: { toObject: () => object },
+		accessToken: string,
+	): Member {
+		const { memberPassword: _hash, ...rest } =
+			member.toObject() as MemberDocument;
+		return { ...rest, accessToken };
+	}
+
+	// Fails closed: no secret, a timeout or a bad reply all count as "not
+	// verified", so an hCaptcha outage can't be used to skip the check.
 	private async verifyCaptcha(token: string): Promise<boolean> {
-		const res = await fetch('https://hcaptcha.com/siteverify', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-			body: new URLSearchParams({
-				secret: process.env.HCAPTCHA_SECRET as string,
-				response: token,
-			}),
-		});
-		const data = (await res.json()) as { success: boolean };
-		return data.success === true;
+		const secret = process.env.HCAPTCHA_SECRET;
+		if (!secret) {
+			console.log('Error, verifyCaptcha: HCAPTCHA_SECRET is not set');
+			return false;
+		}
+		try {
+			const res = await fetch('https://hcaptcha.com/siteverify', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: new URLSearchParams({ secret, response: token }),
+				signal: AbortSignal.timeout(5000),
+			});
+			const data = (await res.json()) as { success: boolean };
+			return data.success === true;
+		} catch (err) {
+			console.log('Error, verifyCaptcha:', (err as Error).message);
+			return false;
+		}
 	}
 
 	public async getMember(memberId: ObjectId): Promise<Member> {

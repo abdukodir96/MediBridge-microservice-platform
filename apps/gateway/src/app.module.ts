@@ -1,14 +1,21 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { MemberResolver } from './member/member.resolver';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { GatewayAuthGuard } from './auth/gateway-auth.guard';
+import { GqlThrottlerGuard } from './auth/gql-throttler.guard';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
+
+		// Per-IP request limit. Core skips its own limit for TCP calls, so
+		// without this one the Gateway would be an unlimited way in.
+		ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
 
 		// GraphQL — talks to the client
 		GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -31,6 +38,10 @@ import { GatewayAuthGuard } from './auth/gateway-auth.guard';
 			},
 		]),
 	],
-	providers: [MemberResolver, GatewayAuthGuard],
+	providers: [
+		MemberResolver,
+		GatewayAuthGuard,
+		{ provide: APP_GUARD, useClass: GqlThrottlerGuard },
+	],
 })
 export class AppModule {}
