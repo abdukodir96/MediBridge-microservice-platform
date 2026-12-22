@@ -13,23 +13,19 @@ import {
   clinicNavigation,
   DashboardSidebar,
 } from "@/components/dashboard-screen";
+import {
+  inputClass,
+  LANG_OPTIONS,
+  MultiSelectPills,
+  ProfileField,
+  SPECIALTY_OPTIONS,
+} from "@/components/clinic-form-fields";
 import { useProfileImage } from "@/components/use-profile-image";
 import { useClinic } from "@/context/clinic-context";
 import { UPDATE_CLINIC } from "@/lib/graphql/clinic-settings";
 import type { Clinic, ClinicSpecialty, MemberLang } from "@/lib/graphql/clinics";
 import { titleCaseEnum, langLabel } from "@/lib/clinic-format";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
-
-const SPECIALTY_OPTIONS: ClinicSpecialty[] = [
-  "PLASTIC_SURGERY",
-  "DERMATOLOGY",
-  "DENTAL",
-  "OPHTHALMOLOGY",
-  "HAIR_TRANSPLANT",
-  "ORTHOPEDICS",
-];
-
-const LANG_OPTIONS: MemberLang[] = ["EN", "ZH", "JA", "KO"];
 
 const MAX_GALLERY_IMAGES = 10;
 
@@ -541,66 +537,6 @@ function VerificationBadge({ status }: { status?: string }) {
   );
 }
 
-function MultiSelectPills<T extends string>({
-  options,
-  selected,
-  onToggle,
-  formatLabel,
-  label,
-}: {
-  options: T[];
-  selected: T[];
-  onToggle: (item: T) => void;
-  formatLabel: (item: T) => string;
-  label: string;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      {options.map((item) => {
-        const active = selected.includes(item);
-        return (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onToggle(item)}
-            className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-semibold transition ${
-              active
-                ? "border-brand-teal-700 bg-brand-teal-100 text-brand-teal-700"
-                : "border-brand-line text-brand-muted hover:border-brand-teal-500 hover:bg-brand-cream"
-            }`}
-          >
-            {active && <span className="mr-1">✓</span>}
-            {formatLabel(item)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function ProfileField({
-  label,
-  required = false,
-  hint,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <p className="mb-2 text-sm font-semibold text-brand-muted">
-        {label} {required && <span className="text-red-600">*</span>}{" "}
-        {hint && <span className="font-normal">({hint})</span>}
-      </p>
-      {children}
-    </div>
-  );
-}
-
 function ReadOnlyStat({ label, value }: { label: string; value: string }) {
   return (
     <div>
@@ -611,6 +547,3 @@ function ReadOnlyStat({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-const inputClass =
-  "min-h-12 w-full rounded-xl border border-brand-line bg-white px-4 text-sm text-brand-ink outline-none transition placeholder:text-brand-muted/65 focus:border-brand-teal-500 focus:ring-2 focus:ring-brand-teal-100";
