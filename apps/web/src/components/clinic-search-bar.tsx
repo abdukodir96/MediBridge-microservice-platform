@@ -12,17 +12,19 @@ type ClinicSearchBarProps = {
   initialLanguage?: string;
 };
 
-const treatments = [
-  "Plastic Surgery",
-  "Rhinoplasty",
-  "Dermatology",
-  "Face Contour",
-  "Dental",
-  "Hair Transplant",
-];
+// Label → the backend enum value /clinics filters by. The page drops anything
+// that isn't an enum value, so sending the label itself filters nothing.
+const treatments: Record<string, string> = {
+  "Plastic Surgery": "PLASTIC_SURGERY",
+  Rhinoplasty: "PLASTIC_SURGERY",
+  Dermatology: "DERMATOLOGY",
+  "Face Contour": "PLASTIC_SURGERY",
+  Dental: "DENTAL",
+  "Hair Transplant": "HAIR_TRANSPLANT",
+};
 
 const cities = ["Gangnam-gu", "Sinsa-dong", "Apgujeong"];
-const languages = ["English", "Chinese", "Japanese"];
+const languages: Record<string, string> = { English: "EN", Chinese: "ZH", Japanese: "JA" };
 
 export function ClinicSearchBar({
   variant = "hero",
@@ -39,9 +41,9 @@ export function ClinicSearchBar({
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = new URLSearchParams();
-    if (treatment) query.set("treatment", treatment);
+    if (treatment) query.set("treatment", treatments[treatment]);
     if (city) query.set("city", city);
-    if (language) query.set("language", language);
+    if (language) query.set("language", languages[language]);
     const search = query.toString();
     router.push(search ? `/clinics?${search}` : "/clinics");
   };
@@ -59,7 +61,7 @@ export function ClinicSearchBar({
         label="Treatment"
         value={treatment}
         onChange={setTreatment}
-        options={treatments}
+        options={Object.keys(treatments)}
         placeholder="All treatments"
         large={isHero}
       />
@@ -75,7 +77,7 @@ export function ClinicSearchBar({
         label="Language"
         value={language}
         onChange={setLanguage}
-        options={languages}
+        options={Object.keys(languages)}
         placeholder="Any language"
         large={isHero}
       />
