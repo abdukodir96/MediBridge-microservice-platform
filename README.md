@@ -169,6 +169,14 @@ content reasonably well there.
   identity, which would have silently broken filtering on every non-English
   page.
 
+## Listing a clinic
+
+`/clinics/new` (header "For Clinics", footer "List your clinic", and the empty
+My Clinic dashboard) lets a `CLINIC` account add its clinic, in all 4
+languages. The clinic starts as `PENDING`, and the same page then shows its
+status until an admin approves it in the review queue. Photos are optional and
+need the Cloudinary keys.
+
 ## Known limitations / tech debt
 
 ### Backend
@@ -191,9 +199,11 @@ content reasonably well there.
 - **~~A clinic owner with multiple clinics is not fully supported~~ —
   fixed at the source.** `createClinic` now rejects a second clinic for an
   owner that already has one, so the `getMyClinic` "which one?" ambiguity
-  can't arise for any new account. Existing fixture data (one owner with ~25
-  clinics, from earlier testing) still has the old duplicates — harmless
-  test artifact, not a live bug, left as-is.
+  can't arise for any new account. A unique index on `clinicOwnerId` (PENDING
+  clinics only) also stops two simultaneous requests; MongoDB doesn't build it
+  while an owner still has two PENDING clinics. Existing fixture data (one
+  owner with ~25 clinics, from earlier testing) still has the old duplicates —
+  harmless test artifact, not a live bug, left as-is.
 - **`clinicLicenses`** is ready at the schema and mutation level, but the
   frontend UI is deliberately not built: the correct version requires
   showing the clinic's uploaded documents in the Admin Clinic Review Queue
@@ -231,7 +241,7 @@ content reasonably well there.
 
 ### SEO / Internationalization — next concrete steps
 
-`/clinics/[id]`, `/login`, `/signup`, and `/booking/new` are now translated
+`/clinics/[id]`, `/clinics/new`, `/login`, `/signup`, and `/booking/new` are now translated
 (EN/ZH/KO/JA) alongside Landing and `/clinics`, using the same `useTranslations`
 /`getTranslations` pattern. Checkbox/filter identity vs. display-label
 separation, and cross-page navigation via `@/i18n/navigation` (not
@@ -253,7 +263,7 @@ carried over from `/clinics`.
 - **~~Mixed-target client navigation (`useRouter().push()`) is a latent
   trap~~ — resolved.** Two explicit navigation utilities now exist:
   `@/i18n/navigation` (locale-prefixed, for paths under `[locale]` —
-  `/`, `/clinics`, `/login`, `/signup`, `/booking/new`) and
+  `/`, `/clinics`, `/clinics/new`, `/login`, `/signup`, `/booking/new`) and
   `@/lib/plain-navigation.ts` (plain Next.js navigation, for
   `/dashboard/*` and `/admin/*`, which live outside `[locale]`). Every
   `useRouter`/`Link`/`usePathname` import in the app was audited and routed
