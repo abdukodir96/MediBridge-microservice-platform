@@ -9,6 +9,9 @@ import {
 	MemberInput,
 	LoginInput,
 	UpdateMemberEmailInput,
+	RequestPasswordResetInput,
+	ResetPasswordInput,
+	VerifyEmailInput,
 } from './dto/member.dto';
 import {
 	GatewayAuthGuard,
@@ -70,6 +73,48 @@ export class MemberResolver {
 		return toMember(result);
 	}
 
+	@Throttle(AUTH_THROTTLE)
+	@Mutation(() => Boolean)
+	public async requestPasswordReset(
+		@Args('input') input: RequestPasswordResetInput,
+		@Context() context: { req: Request },
+	): Promise<boolean> {
+		return await sendToCore(this.coreClient, 'member.requestPasswordReset', {
+			input,
+			ipAddress: context.req.ip ?? 'unknown',
+		});
+	}
+
+	@Throttle(AUTH_THROTTLE)
+	@Mutation(() => Boolean)
+	public async resetPassword(
+		@Args('input') input: ResetPasswordInput,
+	): Promise<boolean> {
+		return await sendToCore(this.coreClient, 'member.resetPassword', input);
+	}
+
+	@Throttle(AUTH_THROTTLE)
+	@Mutation(() => Boolean)
+	public async verifyEmail(
+		@Args('input') input: VerifyEmailInput,
+	): Promise<boolean> {
+		return await sendToCore(this.coreClient, 'member.verifyEmail', input);
+	}
+
+	@Throttle(AUTH_THROTTLE)
+	@Mutation(() => Boolean)
+	@UseGuards(GatewayAuthGuard)
+	public async resendVerificationEmail(
+		@AuthMember() authMember: GatewayAuthMember,
+	): Promise<boolean> {
+		return await sendToCore(
+			this.coreClient,
+			'member.resendVerificationEmail',
+			authMember._id,
+		);
+	}
+
+	@Throttle(AUTH_THROTTLE)
 	@Mutation(() => Member)
 	@UseGuards(GatewayAuthGuard)
 	public async updateMyEmail(

@@ -9,6 +9,7 @@ const CORE_TIMEOUT_MS = 10_000;
 type CoreError = {
 	statusCode?: number;
 	message?: string | string[];
+	code?: string;
 	requiresCaptcha?: boolean;
 };
 
@@ -33,9 +34,13 @@ export const sendToCore = async <T>(
 		const message = Array.isArray(error.message)
 			? error.message.join(', ')
 			: (error.message ?? 'Request failed');
-		if (error.requiresCaptcha) {
+		// Only GraphQLErrors carry a code; the web app reacts to it
+		if (error.code) {
 			throw new GraphQLError(message, {
-				extensions: { code: 'BAD_REQUEST', requiresCaptcha: true },
+				extensions: {
+					code: error.code,
+					...(error.requiresCaptcha && { requiresCaptcha: true }),
+				},
 			});
 		}
 		throw new HttpException(message, error.statusCode);
