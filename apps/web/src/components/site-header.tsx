@@ -12,12 +12,17 @@ const navLinks = [
   { href: "/clinics", label: "Find Clinics" },
   { href: "#", label: "Procedures" },
   { href: "#", label: "How It Works" },
-  { href: "#", label: "For Clinics" },
+  { href: "/clinics/new", label: "For Clinics" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const active = pathname.startsWith("/clinics") ? "Find Clinics" : undefined;
+  const active =
+    pathname === "/clinics/new"
+      ? "For Clinics"
+      : pathname.startsWith("/clinics")
+        ? "Find Clinics"
+        : undefined;
   const hidden = useChromeHidden();
   const memberType = useMemberType();
   const memberImage = useProfileImage();

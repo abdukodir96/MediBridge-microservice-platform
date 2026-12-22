@@ -130,5 +130,87 @@
       "submitButton": "예약 요청 제출"
     },
     "success": "예약 요청이 제출되었습니다. 클리닉에서 곧 검토 후 확정할 예정입니다."
+  },
+  "clinicCreate": {
+    "title": "클리닉 등록하기",
+    "subtitle": "환자들에게 클리닉을 소개하세요. 관리자 승인 후 공개됩니다.",
+    "guest": {
+      "title": "클리닉 계정이 필요합니다",
+      "text": "계정을 만들 때 ‘클리닉’을 선택하거나, 이미 계정이 있다면 로그인하세요. 그런 다음 이 페이지에서 클리닉을 등록할 수 있습니다.",
+      "signup": "클리닉 계정 만들기",
+      "login": "로그인"
+    },
+    "wrongAccount": {
+      "title": "클리닉 계정 전용 페이지입니다",
+      "text": "다른 유형의 계정으로 로그인되어 있습니다. 클리닉을 등록하려면 로그아웃한 후 ‘클리닉’ 유형으로 계정을 만드세요.",
+      "browse": "클리닉 둘러보기"
+    },
+    "expired": {
+      "title": "다시 로그인해 주세요",
+      "text": "로그인 세션이 만료되었습니다."
+    },
+    "loadError": {
+      "title": "클리닉 정보를 불러오지 못했습니다",
+      "text": "인터넷 연결을 확인하고 다시 시도해 주세요.",
+      "retry": "다시 시도"
+    },
+    "status": {
+      "PENDING": {
+        "title": "클리닉이 승인 대기 중입니다",
+        "text": "관리자가 검토할 예정입니다. 승인 전에는 환자에게 보이지 않지만, 시술을 추가하고 프로필을 수정할 수 있습니다. 상태는 이 페이지와 My Clinic에서 확인할 수 있습니다."
+      },
+      "VERIFIED": {
+        "title": "클리닉이 승인되었습니다",
+        "text": "이제 환자들이 클리닉을 찾고 예약을 요청할 수 있습니다."
+      },
+      "SUSPENDED": {
+        "title": "클리닉이 환자에게 표시되지 않습니다",
+        "text": "관리자가 등록을 거절했거나 중지했습니다. 자세한 내용은 My Clinic의 메시지를 확인해 주세요."
+      },
+      "dashboard": "My Clinic으로 이동",
+      "editProfile": "프로필 수정",
+      "publicPage": "공개 페이지 보기"
+    },
+    "form": {
+      "basicsTitle": "클리닉 소개",
+      "nameLabel": "클리닉 이름",
+      "namePlaceholder": "예: Seoul Line Clinic",
+      "nameError": "이름을 {min}~{max}자로 입력하세요.",
+      "addressLabel": "주소",
+      "addressPlaceholder": "예: 서울특별시 강남구 테헤란로 123",
+      "addressError": "클리닉 주소를 입력하세요.",
+      "descriptionLabel": "설명",
+      "descriptionPlaceholder": "경력, 의료진, 외국인 환자를 위한 서비스를 소개하세요.",
+      "descriptionHint": "가능하면 영어로 작성하세요. 영어 사이트를 이용하는 환자에게는 작성한 그대로 표시됩니다.",
+      "servicesTitle": "전문 분야 및 언어",
+      "specialtiesLabel": "전문 분야",
+      "specialtiesError": "전문 분야를 하나 이상 선택하세요.",
+      "langsLabel": "직원이 구사하는 언어",
+      "selectAll": "해당 항목 모두 선택",
+      "photosTitle": "사진 (선택)",
+      "photosHint": "JPG 또는 PNG, 장당 최대 10MB, 최대 {max}장. 나중에 추가할 수도 있습니다.",
+      "photosAdd": "사진 추가",
+      "photosRemove": "사진 삭제",
+      "photosLimit": "사진은 최대 {max}장까지 추가할 수 있습니다.",
+      "photosType": "JPG와 PNG 사진만 지원합니다.",
+      "photosSize": "사진은 장당 10MB 이하여야 합니다.",
+      "photosUpload": "사진을 업로드하지 못했습니다. 다시 시도하거나, 사진 없이 제출하고 나중에 추가하세요.",
+      "uploading": "사진 업로드 중...",
+      "submit": "승인 요청하기",
+      "submitting": "제출 중...",
+      "submitError": {
+        "network": "서버에 연결할 수 없습니다. 입력한 내용은 그대로 있으니 인터넷 연결을 확인하고 다시 시도해 주세요.",
+        "expired": "로그인 세션이 만료되었습니다.",
+        "tooMany": "요청이 너무 많습니다. 1분 후 다시 시도해 주세요.",
+        "generic": "클리닉을 제출하지 못했습니다.",
+        "logIn": "로그인"
+      }
+    },
+    "nextSteps": {
+      "title": "다음 단계",
+      "submit": "클리닉 정보를 제출합니다.",
+      "review": "관리자가 정보를 검토합니다.",
+      "live": "승인되면 검색에 표시되고 환자가 예약할 수 있습니다."
+    }
   }
 }

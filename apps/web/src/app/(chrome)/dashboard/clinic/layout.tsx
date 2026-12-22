@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@apollo/client/react";
-import { GET_MY_CLINIC } from "@/lib/graphql/my-clinic";
+import { GET_MY_CLINIC, hasNoClinicYet } from "@/lib/graphql/my-clinic";
 import { ClinicProvider } from "@/context/clinic-context";
+import { Link } from "@/i18n/navigation";
 
 export default function ClinicDashboardLayout({ children }: { children: React.ReactNode }) {
   const { data, loading, error } = useQuery(GET_MY_CLINIC);
@@ -16,9 +17,7 @@ export default function ClinicDashboardLayout({ children }: { children: React.Re
   }
 
   if (error) {
-    const notCreatedYet = error.message.includes("have not created");
-
-    if (notCreatedYet) {
+    if (hasNoClinicYet(error)) {
       return (
         <div className="flex min-h-[650px] flex-col items-center justify-center gap-2 bg-white px-6 text-center">
           <p className="font-serif text-2xl font-semibold text-brand-teal-900">
@@ -28,6 +27,12 @@ export default function ClinicDashboardLayout({ children }: { children: React.Re
             Once your clinic is registered, this is where you&apos;ll manage procedures,
             booking requests, and your public profile.
           </p>
+          <Link
+            href="/clinics/new"
+            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-teal-700 px-6 text-sm font-bold text-white transition hover:bg-brand-teal-900"
+          >
+            Create your clinic
+          </Link>
         </div>
       );
     }

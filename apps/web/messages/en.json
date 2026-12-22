@@ -130,5 +130,87 @@
       "submitButton": "Submit booking request"
     },
     "success": "Your booking request was submitted. The clinic will review it and confirm shortly."
+  },
+  "clinicCreate": {
+    "title": "List your clinic",
+    "subtitle": "Tell patients about your clinic. It goes live after our admin approves it.",
+    "guest": {
+      "title": "You need a clinic account",
+      "text": "Create an account and choose “Clinic”, or log in if you already have one. Then come back here to add your clinic.",
+      "signup": "Create a clinic account",
+      "login": "Log in"
+    },
+    "wrongAccount": {
+      "title": "This page is for clinic accounts",
+      "text": "You are logged in with a different type of account. To add a clinic, log out and create an account with the “Clinic” type.",
+      "browse": "Browse clinics"
+    },
+    "expired": {
+      "title": "Please log in again",
+      "text": "Your session has expired."
+    },
+    "loadError": {
+      "title": "Couldn't load your clinic",
+      "text": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "status": {
+      "PENDING": {
+        "title": "Your clinic is waiting for approval",
+        "text": "An admin will review it. Until then patients can't see it, but you can already add procedures and edit the profile. The status is shown here and in My Clinic."
+      },
+      "VERIFIED": {
+        "title": "Your clinic is approved",
+        "text": "Patients can find it and send booking requests."
+      },
+      "SUSPENDED": {
+        "title": "Your clinic is hidden from patients",
+        "text": "An admin rejected or suspended it. Check your messages in My Clinic for details."
+      },
+      "dashboard": "Go to My Clinic",
+      "editProfile": "Edit profile",
+      "publicPage": "View public page"
+    },
+    "form": {
+      "basicsTitle": "About the clinic",
+      "nameLabel": "Clinic name",
+      "namePlaceholder": "e.g. Seoul Line Clinic",
+      "nameError": "Enter a name of {min} to {max} characters.",
+      "addressLabel": "Address",
+      "addressPlaceholder": "e.g. 123 Teheran-ro, Gangnam-gu, Seoul",
+      "addressError": "Enter the clinic's address.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Your experience, doctors and what international patients can expect.",
+      "descriptionHint": "Write in English if you can: patients using the English site see this text exactly as you write it.",
+      "servicesTitle": "Specialties and languages",
+      "specialtiesLabel": "Specialties",
+      "specialtiesError": "Choose at least one specialty.",
+      "langsLabel": "Languages your staff speaks",
+      "selectAll": "select all that apply",
+      "photosTitle": "Photos (optional)",
+      "photosHint": "JPG or PNG, up to 10MB each, {max} photos at most. You can add them later too.",
+      "photosAdd": "Add photos",
+      "photosRemove": "Remove photo",
+      "photosLimit": "You can add up to {max} photos.",
+      "photosType": "Only JPG and PNG photos are supported.",
+      "photosSize": "Each photo must be 10MB or smaller.",
+      "photosUpload": "A photo couldn't be uploaded. Try again, or submit without it and add it later.",
+      "uploading": "Uploading photos...",
+      "submit": "Submit for approval",
+      "submitting": "Submitting...",
+      "submitError": {
+        "network": "Couldn't reach the server. Your answers are still here, so check your connection and try again.",
+        "expired": "Your session has expired.",
+        "tooMany": "Too many attempts. Wait a minute and try again.",
+        "generic": "Your clinic couldn't be submitted.",
+        "logIn": "Log in"
+      }
+    },
+    "nextSteps": {
+      "title": "What happens next",
+      "submit": "You submit your clinic's details.",
+      "review": "An admin reviews them.",
+      "live": "Once approved, your clinic appears in search and patients can book."
+    }
   }
 }

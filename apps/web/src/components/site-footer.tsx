@@ -2,6 +2,7 @@
 
 import { Logo } from "@/components/logo";
 import { useChromeHidden } from "@/components/chrome-visibility";
+import { Link } from "@/i18n/navigation";
 
 export function SiteFooter() {
   const hidden = useChromeHidden();
@@ -25,7 +26,7 @@ export function SiteFooter() {
         </div>
         <div>
           <h5 className="mb-[12.5px] text-[15px] uppercase tracking-wide text-brand-muted">Clinics</h5>
-          <a href="#" className="mb-[7.5px] block text-[17.5px] text-brand-ink hover:text-brand-teal-700">List your clinic</a>
+          <Link href="/clinics/new" className="mb-[7.5px] block text-[17.5px] text-brand-ink hover:text-brand-teal-700">List your clinic</Link>
           <a href="#" className="mb-[7.5px] block text-[17.5px] text-brand-ink hover:text-brand-teal-700">Partner login</a>
           <a href="#" className="mb-[7.5px] block text-[17.5px] text-brand-ink hover:text-brand-teal-700">Pricing</a>
         </div>

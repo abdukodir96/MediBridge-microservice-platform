@@ -130,5 +130,87 @@
       "submitButton": "予約リクエストを送信"
     },
     "success": "予約リクエストを送信しました。クリニックが確認後、まもなくご連絡します。"
+  },
+  "clinicCreate": {
+    "title": "クリニックを登録する",
+    "subtitle": "患者にクリニックを紹介しましょう。管理者の承認後に公開されます。",
+    "guest": {
+      "title": "クリニックアカウントが必要です",
+      "text": "アカウント作成時に「クリニック」を選択するか、すでにお持ちの場合はログインしてください。その後、このページでクリニックを登録できます。",
+      "signup": "クリニックアカウントを作成",
+      "login": "ログイン"
+    },
+    "wrongAccount": {
+      "title": "このページはクリニックアカウント専用です",
+      "text": "別の種類のアカウントでログインしています。クリニックを登録するには、ログアウトして「クリニック」タイプのアカウントを作成してください。",
+      "browse": "クリニックを見る"
+    },
+    "expired": {
+      "title": "もう一度ログインしてください",
+      "text": "ログインの有効期限が切れました。"
+    },
+    "loadError": {
+      "title": "クリニック情報を読み込めませんでした",
+      "text": "接続を確認して、もう一度お試しください。",
+      "retry": "再試行"
+    },
+    "status": {
+      "PENDING": {
+        "title": "クリニックは承認待ちです",
+        "text": "管理者が内容を確認します。承認されるまで患者には表示されませんが、施術の追加やプロフィールの編集は今すぐ行えます。状況はこのページと My Clinic で確認できます。"
+      },
+      "VERIFIED": {
+        "title": "クリニックが承認されました",
+        "text": "患者がクリニックを見つけて予約をリクエストできるようになりました。"
+      },
+      "SUSPENDED": {
+        "title": "クリニックは現在患者に表示されていません",
+        "text": "管理者が登録を却下または停止しました。詳しくは My Clinic のメッセージをご確認ください。"
+      },
+      "dashboard": "My Clinic へ",
+      "editProfile": "プロフィールを編集",
+      "publicPage": "公開ページを見る"
+    },
+    "form": {
+      "basicsTitle": "クリニックについて",
+      "nameLabel": "クリニック名",
+      "namePlaceholder": "例：Seoul Line Clinic",
+      "nameError": "{min}〜{max}文字で入力してください。",
+      "addressLabel": "住所",
+      "addressPlaceholder": "例：123 Teheran-ro, Gangnam-gu, Seoul",
+      "addressError": "クリニックの住所を入力してください。",
+      "descriptionLabel": "紹介文",
+      "descriptionPlaceholder": "実績、医師、海外の患者へのサポートなどをご紹介ください。",
+      "descriptionHint": "できれば英語でご記入ください。英語版サイトでは、入力した文章がそのまま表示されます。",
+      "servicesTitle": "専門分野と対応言語",
+      "specialtiesLabel": "専門分野",
+      "specialtiesError": "専門分野を1つ以上選択してください。",
+      "langsLabel": "スタッフの対応言語",
+      "selectAll": "複数選択可",
+      "photosTitle": "写真（任意）",
+      "photosHint": "JPGまたはPNG、1枚10MBまで、最大{max}枚。後から追加することもできます。",
+      "photosAdd": "写真を追加",
+      "photosRemove": "写真を削除",
+      "photosLimit": "写真は最大{max}枚まで追加できます。",
+      "photosType": "JPGとPNGの写真のみ対応しています。",
+      "photosSize": "写真は1枚10MB以下にしてください。",
+      "photosUpload": "写真をアップロードできませんでした。もう一度試すか、写真なしで送信して後から追加してください。",
+      "uploading": "写真をアップロード中...",
+      "submit": "承認を申請する",
+      "submitting": "送信中...",
+      "submitError": {
+        "network": "サーバーに接続できませんでした。入力内容は残っていますので、接続を確認してもう一度お試しください。",
+        "expired": "ログインの有効期限が切れました。",
+        "tooMany": "試行回数が多すぎます。1分ほど待ってからお試しください。",
+        "generic": "クリニックを送信できませんでした。",
+        "logIn": "ログイン"
+      }
+    },
+    "nextSteps": {
+      "title": "今後の流れ",
+      "submit": "クリニックの情報を送信します。",
+      "review": "管理者が内容を確認します。",
+      "live": "承認されると検索結果に表示され、患者が予約できるようになります。"
+    }
   }
 }

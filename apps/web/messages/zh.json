@@ -130,5 +130,87 @@
       "submitButton": "提交预约请求"
     },
     "success": "您的预约请求已提交，诊所将尽快审核并确认。"
+  },
+  "clinicCreate": {
+    "title": "登记您的诊所",
+    "subtitle": "向患者介绍您的诊所。经管理员批准后即可公开显示。",
+    "guest": {
+      "title": "您需要诊所账号",
+      "text": "请注册账号并选择“诊所”，如已有账号请直接登录，然后回到此页面添加诊所。",
+      "signup": "注册诊所账号",
+      "login": "登录"
+    },
+    "wrongAccount": {
+      "title": "此页面仅供诊所账号使用",
+      "text": "您当前登录的是其他类型的账号。如需添加诊所，请先退出登录，再注册“诊所”类型的账号。",
+      "browse": "浏览诊所"
+    },
+    "expired": {
+      "title": "请重新登录",
+      "text": "您的登录已过期。"
+    },
+    "loadError": {
+      "title": "无法加载您的诊所",
+      "text": "请检查网络连接后重试。",
+      "retry": "重试"
+    },
+    "status": {
+      "PENDING": {
+        "title": "您的诊所正在等待批准",
+        "text": "管理员将进行审核。批准前患者无法看到您的诊所，但您已经可以添加项目并编辑资料。您可以在此页面和 My Clinic 中查看状态。"
+      },
+      "VERIFIED": {
+        "title": "您的诊所已获批准",
+        "text": "患者现在可以找到您的诊所并提交预约请求。"
+      },
+      "SUSPENDED": {
+        "title": "您的诊所目前对患者隐藏",
+        "text": "管理员已拒绝或暂停该诊所。详情请查看 My Clinic 中的消息。"
+      },
+      "dashboard": "前往 My Clinic",
+      "editProfile": "编辑资料",
+      "publicPage": "查看公开页面"
+    },
+    "form": {
+      "basicsTitle": "诊所信息",
+      "nameLabel": "诊所名称",
+      "namePlaceholder": "例如：Seoul Line Clinic",
+      "nameError": "请输入 {min} 至 {max} 个字符的名称。",
+      "addressLabel": "地址",
+      "addressPlaceholder": "例如：123 Teheran-ro, Gangnam-gu, Seoul",
+      "addressError": "请输入诊所地址。",
+      "descriptionLabel": "简介",
+      "descriptionPlaceholder": "介绍您的经验、医生团队以及为国际患者提供的服务。",
+      "descriptionHint": "建议使用英文填写：使用英文网站的患者看到的就是您填写的原文。",
+      "servicesTitle": "专科与语言",
+      "specialtiesLabel": "专科",
+      "specialtiesError": "请至少选择一个专科。",
+      "langsLabel": "员工使用的语言",
+      "selectAll": "可多选",
+      "photosTitle": "照片（可选）",
+      "photosHint": "JPG 或 PNG，每张不超过 10MB，最多 {max} 张。也可以稍后添加。",
+      "photosAdd": "添加照片",
+      "photosRemove": "删除照片",
+      "photosLimit": "最多可添加 {max} 张照片。",
+      "photosType": "仅支持 JPG 和 PNG 照片。",
+      "photosSize": "每张照片不得超过 10MB。",
+      "photosUpload": "照片上传失败。请重试，或先提交诊所信息，稍后再添加照片。",
+      "uploading": "正在上传照片...",
+      "submit": "提交审核",
+      "submitting": "正在提交...",
+      "submitError": {
+        "network": "无法连接服务器。您填写的内容仍然保留，请检查网络后重试。",
+        "expired": "您的登录已过期。",
+        "tooMany": "尝试次数过多，请一分钟后再试。",
+        "generic": "诊所提交失败。",
+        "logIn": "登录"
+      }
+    },
+    "nextSteps": {
+      "title": "接下来的流程",
+      "submit": "您提交诊所信息。",
+      "review": "管理员进行审核。",
+      "live": "批准后，您的诊所会出现在搜索结果中，患者即可预约。"
+    }
   }
 }
