@@ -38,10 +38,6 @@ const ClinicSchema = new Schema(
 			type: Number,
 			default: 0,
 		},
-		clinicLicenses: {
-			type: [String],
-			default: [],
-		},
 		clinicLangs: {
 			type: [String],
 			enum: MemberLang,

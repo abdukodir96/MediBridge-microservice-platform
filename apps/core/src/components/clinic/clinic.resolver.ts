@@ -5,6 +5,7 @@ import { ClinicService } from './clinic.service';
 import { Clinic, Clinics, ClinicStatusCounts } from '../../libs/dto/clinic/clinic';
 import {
 	ClinicInput,
+	CreateClinicInput,
 	ClinicsInquiry,
 	ClinicsAdminInquiry,
 } from '../../libs/dto/clinic/clinic.input';
@@ -29,7 +30,7 @@ export class ClinicResolver {
 	@UseGuards(RolesGuard, EmailVerifiedGuard)
 	@Mutation(() => Clinic)
 	public async createClinic(
-		@Args('input') input: ClinicInput,
+		@Args('input') input: CreateClinicInput,
 		@AuthMember('_id') ownerId: ObjectId,
 	): Promise<Clinic> {
 		console.log('Mutation: createClinic');

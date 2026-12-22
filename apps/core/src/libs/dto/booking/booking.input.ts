@@ -1,5 +1,8 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import {
+	ArrayMaxSize,
+	ArrayUnique,
+	IsArray,
 	IsNotEmpty,
 	IsOptional,
 	IsMongoId,
@@ -10,6 +13,7 @@ import {
 	IsDateString,
 } from 'class-validator';
 import { BookingStatus } from '../../enums/booking.enum';
+import { MAX_FILES_PER_BOOKING } from '../../file-limits';
 
 // Create a booking (PATIENT)
 @InputType()
@@ -33,6 +37,15 @@ export class BookingInput {
 	@MaxLength(2000)
 	@Field(() => String, { nullable: true })
 	bookingNote?: string;
+
+	// Ids of files uploaded before with POST /files
+	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(MAX_FILES_PER_BOOKING)
+	@ArrayUnique()
+	@IsMongoId({ each: true })
+	@Field(() => [String], { nullable: true })
+	bookingDocumentIds?: string[];
 }
 
 // Search / filter bookings (list)

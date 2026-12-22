@@ -5,15 +5,18 @@ import {
 	ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, ObjectId, isValidObjectId } from 'mongoose';
+import { Model, ObjectId, Types, isValidObjectId } from 'mongoose';
 import { Clinic, Clinics, ClinicStatusCounts } from '../../libs/dto/clinic/clinic';
 import { Procedure } from '../../libs/dto/procedure/procedure';
 import {
 	ClinicInput,
+	CreateClinicInput,
 	ClinicsInquiry,
 	ClinicsAdminInquiry,
 } from '../../libs/dto/clinic/clinic.input';
 import { ClinicStatus, ClinicSort } from '../../libs/enums/clinic.enum';
+import { FilePurpose } from '../../libs/enums/file.enum';
+import { FileService } from '../file/file.service';
 import { TranslationService } from '../translation/translation.service';
 
 // Escapes regex special characters so user search input is matched literally,
@@ -52,12 +55,13 @@ export class ClinicService {
 		@InjectModel('Clinic') private readonly clinicModel: Model<Clinic>,
 		@InjectModel('Procedure') private readonly procedureModel: Model<Procedure>,
 		private readonly translationService: TranslationService,
+		private readonly fileService: FileService,
 	) {}
 
 	// CLINIC role — creates a new clinic (starts in PENDING)
 	public async createClinic(
 		ownerId: ObjectId,
-		input: ClinicInput,
+		{ clinicLicenseIds = [], ...input }: CreateClinicInput,
 	): Promise<Clinic> {
 		// One clinic per owner — enforced at creation so the ambiguity (which
 		// one does getMyClinic return?) can't arise in the first place, rather
@@ -67,15 +71,25 @@ export class ClinicService {
 			throw new BadRequestException('You already have a clinic registered');
 		}
 
+		const clinicId = new Types.ObjectId() as unknown as ObjectId;
+		await this.fileService.attach(
+			ownerId,
+			FilePurpose.CLINIC_LICENSE,
+			clinicLicenseIds,
+			{ fileClinicId: clinicId },
+		);
+
 		try {
 			const result = await this.clinicModel.create({
 				...input,
+				_id: clinicId,
 				clinicOwnerId: ownerId,
 			});
 			return result;
 		} catch (err) {
 			const error = err as { message?: string; code?: number };
 			console.log('Error, createClinic:', error.message);
+			await this.fileService.detach({ fileClinicId: clinicId });
 			// Duplicate key: a simultaneous request created the clinic first
 			if (error.code === 11000) {
 				throw new BadRequestException('You already have a clinic registered');

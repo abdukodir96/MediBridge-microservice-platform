@@ -6,5 +6,6 @@ import { AuthModule } from '../auth/auth.module';
 @Module({
 	imports: [AuthModule], // AuthGuard depends on AuthService
 	providers: [UploadResolver, UploadService],
+	exports: [UploadService],
 })
 export class UploadModule {}

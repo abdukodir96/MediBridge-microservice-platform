@@ -12,6 +12,7 @@ import { ProcedureModule } from './components/procedure/procedure.module';
 import { BookingModule } from './components/booking/booking.module';
 import { ReviewModule } from './components/review/review.module';
 import { UploadModule } from './components/upload/upload.module';
+import { FileModule } from './components/file/file.module';
 import { GqlThrottlerGuard } from './libs/auth/guards/gql-throttler.guard';
 import { formatGraphqlError } from './libs/graphql-error';
 
@@ -47,6 +48,7 @@ import { formatGraphqlError } from './libs/graphql-error';
 		BookingModule,
 		ReviewModule,
 		UploadModule,
+		FileModule,
 	],
 	controllers: [],
 	providers: [

@@ -6,10 +6,12 @@ const INPUT = { clinicName: 'Test', clinicAddress: 'Seoul', clinicSpecialties: [
 describe('ClinicService.createClinic', () => {
 	const findOne = jest.fn();
 	const create = jest.fn();
+	const files = { attach: jest.fn(), detach: jest.fn() };
 	const service = new ClinicService(
 		{ findOne: () => ({ exec: findOne }), create } as never,
 		{} as never,
 		{} as never,
+		files as never,
 	);
 
 	beforeEach(() => {
@@ -40,5 +42,6 @@ describe('ClinicService.createClinic', () => {
 		await expect(service.createClinic(OWNER, INPUT)).rejects.toThrow(
 			'You already have a clinic registered',
 		);
+		expect(files.detach).toHaveBeenCalled(); // the licenses can be used again
 	});
 });

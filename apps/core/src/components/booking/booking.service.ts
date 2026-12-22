@@ -8,7 +8,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
-import { Model, ObjectId, isValidObjectId } from 'mongoose';
+import { Model, ObjectId, Types, isValidObjectId } from 'mongoose';
 import { Booking, Bookings } from '../../libs/dto/booking/booking';
 import {
 	BookingInput,
@@ -18,7 +18,9 @@ import { Clinic } from '../../libs/dto/clinic/clinic';
 import { Procedure } from '../../libs/dto/procedure/procedure';
 import { BookingStatus } from '../../libs/enums/booking.enum';
 import { ClinicStatus } from '../../libs/enums/clinic.enum';
+import { FilePurpose } from '../../libs/enums/file.enum';
 import { MemberType } from '../../libs/enums/member.enum';
+import { FileService } from '../file/file.service';
 
 const assertValidObjectId = (id: ObjectId | string, label: string): void => {
 	if (!isValidObjectId(id)) {
@@ -45,6 +47,7 @@ export class BookingService {
 		@InjectModel('Clinic') private readonly clinicModel: Model<Clinic>,
 		@InjectModel('Procedure') private readonly procedureModel: Model<Procedure>,
 		@Inject('PAYMENT_SERVICE') private readonly paymentClient: ClientProxy,
+		private readonly fileService: FileService,
 	) {}
 
 	// PATIENT — creates a new booking (REQUESTED)
@@ -88,8 +91,19 @@ export class BookingService {
 			throw new BadRequestException('Preferred date must be in the future');
 		}
 
+		// 4. Attach the documents before the booking exists: a booking must not
+		// reach the clinic without a document the patient believes was sent
+		const bookingId = new Types.ObjectId() as unknown as ObjectId;
+		await this.fileService.attach(
+			patientId,
+			FilePurpose.MEDICAL_DOCUMENT,
+			input.bookingDocumentIds ?? [],
+			{ fileBookingId: bookingId },
+		);
+
 		try {
 			const result = await this.bookingModel.create({
+				_id: bookingId,
 				bookingPatientId: patientId,
 				bookingClinicId: clinic._id,
 				bookingProcedureId: procedure._id,
@@ -100,6 +114,7 @@ export class BookingService {
 		} catch (err) {
 			const error = err as { message?: string };
 			console.log('Error, createBooking:', error.message);
+			await this.fileService.detach({ fileBookingId: bookingId });
 			throw new BadRequestException('Failed to create booking');
 		}
 	}

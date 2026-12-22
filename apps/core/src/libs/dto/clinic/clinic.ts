@@ -33,9 +33,6 @@ export class Clinic {
 	@Field(() => Int)
 	clinicReviewCount: number;
 
-	@Field(() => [String])
-	clinicLicenses: string[];
-
 	@Field(() => [MemberLang])
 	clinicLangs: MemberLang[];
 

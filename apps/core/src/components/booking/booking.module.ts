@@ -11,6 +11,7 @@ import { AuthModule } from '../auth/auth.module';
 import { MemberModule } from '../member/member.module';
 import { ClinicModule } from '../clinic/clinic.module';
 import { ProcedureModule } from '../procedure/procedure.module';
+import { FileModule } from '../file/file.module';
 
 @Module({
 	imports: [
@@ -24,6 +25,7 @@ import { ProcedureModule } from '../procedure/procedure.module';
 		MemberModule,
 		ClinicModule,
 		ProcedureModule,
+		FileModule, // for the patient's documents
 		// Async, so PAYMENT_TCP_* values that come from a .env file are already
 		// loaded when they are read (this file is imported before ConfigModule)
 		ClientsModule.registerAsync([

@@ -6,13 +6,16 @@ import {
 	IsArray,
 	ArrayNotEmpty,
 	ArrayMaxSize,
+	ArrayUnique,
 	MaxLength,
 	Min,
 	Max,
 	IsEnum,
+	IsMongoId,
 } from 'class-validator';
 import { ClinicSpecialty, ClinicSort, ClinicStatus } from '../../enums/clinic.enum';
 import { MemberLang } from '../../enums/member.enum';
+import { MAX_FILES_PER_CLINIC } from '../../file-limits';
 import { IsCloudinaryUrl, Trim } from '../validators';
 
 // Create a clinic
@@ -56,13 +59,20 @@ export class ClinicInput {
 	@IsEnum(MemberLang, { each: true })
 	@Field(() => [MemberLang], { nullable: true })
 	clinicLangs?: MemberLang[];
+}
 
+// A new clinic can bring its licenses along. An existing one adds them
+// directly with POST /files.
+@InputType()
+export class CreateClinicInput extends ClinicInput {
+	// Ids of files uploaded before with POST /files
 	@IsOptional()
 	@IsArray()
-	@ArrayMaxSize(10)
-	@IsCloudinaryUrl({ each: true })
+	@ArrayMaxSize(MAX_FILES_PER_CLINIC)
+	@ArrayUnique()
+	@IsMongoId({ each: true })
 	@Field(() => [String], { nullable: true })
-	clinicLicenses?: string[];
+	clinicLicenseIds?: string[];
 }
 
 // Search / filter (for patients)
