@@ -4,17 +4,15 @@ import {
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
-import { GqlExecutionContext } from '@nestjs/graphql';
 import { AuthService } from '../../../components/auth/auth.service';
+import { getRequest } from '../request';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
 	constructor(private authService: AuthService) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
-		// Get the GraphQL context
-		const gqlContext = GqlExecutionContext.create(context);
-		const request = gqlContext.getContext().req;
+		const request = getRequest(context);
 
 		// Token from the Authorization header
 		const bearerToken = request.headers.authorization;
