@@ -3,11 +3,15 @@
 import { ReactNode, useEffect } from "react";
 import { usePathname } from "@/i18n/navigation";
 
+// Full-screen pages without the site header. Login and signup slide into each
+// other, so all of them share one key and none fades in.
+const AUTH_PAGES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
+
 let aosInitialized = false;
 
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isAuthPage = pathname === "/login" || pathname === "/signup";
+  const isAuthPage = AUTH_PAGES.includes(pathname);
 
   useEffect(() => {
     if (isAuthPage) return;

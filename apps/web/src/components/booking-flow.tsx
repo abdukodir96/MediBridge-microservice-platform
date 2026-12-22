@@ -9,6 +9,7 @@ import Image from "next/image";
 import Swal from "sweetalert2";
 import { useMutation } from "@apollo/client/react";
 import { CREATE_BOOKING } from "@/lib/graphql/bookings";
+import { errorCode } from "@/lib/graphql/errors";
 import { isPastOrToday } from "@/lib/booking-date";
 
 const countries = ["Uzbekistan", "South Korea", "China", "Japan", "United States", "Other"];
@@ -62,6 +63,7 @@ function buildBookingNote(form: FormState): string {
 
 export function BookingFlow() {
   const t = useTranslations("booking");
+  const tAuth = useTranslations("auth");
   const router = useRouter(); // in-scope targets only: /login
   const plainRouter = usePlainRouter(); // out-of-scope target: /dashboard/patient
   const searchParams = useSearchParams();
@@ -332,7 +334,7 @@ export function BookingFlow() {
 
               {submitError && (
                 <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600">
-                  {submitError.message}
+                  {errorCode(submitError) === "EMAIL_NOT_VERIFIED" ? tAuth("errors.notVerified") : submitError.message}
                 </p>
               )}
 

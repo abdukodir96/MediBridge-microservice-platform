@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ClinicCreateScreen } from "@/components/clinic-create-screen";
+import { VerifyEmailBanner } from "@/components/verify-email-banner";
 
 export async function generateMetadata({
   params,
@@ -13,5 +14,10 @@ export async function generateMetadata({
 }
 
 export default function NewClinicPage() {
-  return <ClinicCreateScreen />;
+  return (
+    <>
+      <VerifyEmailBanner />
+      <ClinicCreateScreen />
+    </>
+  );
 }

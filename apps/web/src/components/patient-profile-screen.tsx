@@ -16,6 +16,7 @@ import {
 import Swal from "sweetalert2";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { useProfileImage } from "@/components/use-profile-image";
+import { RESEND_VERIFICATION_EMAIL } from "@/lib/graphql/account";
 
 type MemberCountry = "CHINA" | "JAPAN" | "USA" | "VIETNAM" | "THAILAND" | "OTHER";
 type MemberLang = "EN" | "ZH" | "JA" | "KO";
@@ -23,6 +24,8 @@ type MemberLang = "EN" | "ZH" | "JA" | "KO";
 type MemberProfile = {
   _id: string;
   memberEmail: string;
+  memberEmailVerified?: boolean | null; // null: older than email confirmation
+  emailConfirmationRequired: boolean;
   memberNick: string;
   memberFullName?: string | null;
   memberPhone: string;
@@ -38,6 +41,8 @@ const GET_MY_PROFILE: TypedDocumentNode<{
     getMyProfile {
       _id
       memberEmail
+      memberEmailVerified
+      emailConfirmationRequired
       memberNick
       memberFullName
       memberPhone
@@ -50,7 +55,7 @@ const GET_MY_PROFILE: TypedDocumentNode<{
 
 const UPDATE_MY_EMAIL: TypedDocumentNode<
   { updateMyEmail: { _id: string; memberEmail: string } },
-  { input: { memberEmail: string } }
+  { input: { memberEmail: string; memberPassword: string } }
 > = gql`
   mutation UpdateMyEmail($input: UpdateMemberEmailInput!) {
     updateMyEmail(input: $input) {
@@ -61,7 +66,7 @@ const UPDATE_MY_EMAIL: TypedDocumentNode<
 `;
 
 const UPDATE_PROFILE: TypedDocumentNode<
-  { updateProfile: MemberProfile },
+  { updateProfile: Omit<MemberProfile, "memberEmail" | "memberEmailVerified" | "emailConfirmationRequired"> },
   {
     input: {
       memberNick?: string;
@@ -154,6 +159,8 @@ export function PatientProfileScreen() {
   const [updateProfile, { loading: savingProfile }] = useMutation(UPDATE_PROFILE);
   const saving = savingEmail || savingProfile;
   const email = emailDraft ?? member?.memberEmail ?? "";
+  const emailEdited =
+    Boolean(member) && email.trim().toLowerCase() !== member?.memberEmail;
   const fullName = member?.memberFullName || member?.memberNick || "";
   const country = member?.memberCountry ?? "OTHER";
   const language = member?.memberLang ?? "EN";
@@ -268,10 +275,16 @@ export function PatientProfileScreen() {
     }
 
     let savedEmail = nextEmail;
-    if (nextEmail !== member?.memberEmail) {
+    const emailChanged = nextEmail !== member?.memberEmail;
+    if (emailChanged) {
       try {
         const { data } = await updateMyEmail({
-          variables: { input: { memberEmail: nextEmail } },
+          variables: {
+            input: {
+              memberEmail: nextEmail,
+              memberPassword: String(formData.get("currentPassword") ?? ""),
+            },
+          },
         });
         savedEmail = data?.updateMyEmail.memberEmail ?? nextEmail;
       } catch (error) {
@@ -324,10 +337,11 @@ export function PatientProfileScreen() {
     await Swal.fire({
       icon: "success",
       title: "Profile updated",
-      text: "Your profile changes have been saved.",
+      text: emailChanged
+        ? `Your changes have been saved. Please confirm your new address with the link we send to ${savedEmail}.`
+        : "Your profile changes have been saved.",
       confirmButtonColor: "#125453",
-      timer: 1600,
-      showConfirmButton: false,
+      ...(emailChanged ? {} : { timer: 1600, showConfirmButton: false }),
     });
   };
 
@@ -414,17 +428,33 @@ export function PatientProfileScreen() {
                   className={inputClass}
                 />
               </ProfileField>
-              <ProfileField label="Email">
-                <input
-                  required
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmailDraft(event.target.value)}
-                  className={inputClass}
-                />
-              </ProfileField>
+              <div>
+                <ProfileField label="Email">
+                  <input
+                    required
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmailDraft(event.target.value)}
+                    className={inputClass}
+                  />
+                </ProfileField>
+                {member && !emailEdited && <EmailStatus member={member} />}
+              </div>
+              {emailEdited && (
+                <ProfileField label="Current password (needed to change your email)">
+                  <input
+                    required
+                    name="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    minLength={6}
+                    maxLength={30}
+                    className={inputClass}
+                  />
+                </ProfileField>
+              )}
               <ProfileField label="Phone number">
                 <input
                   required
@@ -470,6 +500,32 @@ export function PatientProfileScreen() {
         </section>
       </div>
     </main>
+  );
+}
+
+function EmailStatus({ member }: { member: MemberProfile }) {
+  const [resend, { data: sent, loading, error }] = useMutation(RESEND_VERIFICATION_EMAIL);
+
+  if (member.memberEmailVerified) {
+    return <span className="mt-2 block text-xs font-semibold text-emerald-700">✓ Confirmed</span>;
+  }
+  return (
+    <span className="mt-2 block text-xs text-brand-muted">
+      Not confirmed yet.{" "}
+      {sent && !error ? (
+        <strong>Sent. Please check your inbox and your spam folder.</strong>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void resend().catch(() => {})}
+          disabled={loading}
+          className="font-semibold text-brand-teal-700 underline disabled:opacity-60"
+        >
+          {loading ? "Sending..." : "Send me a confirmation email"}
+        </button>
+      )}
+      {error && <span role="alert" className="mt-1 block text-red-700">{error.message}</span>}
+    </span>
   );
 }
 

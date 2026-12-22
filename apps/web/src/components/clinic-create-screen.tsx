@@ -22,7 +22,7 @@ import { useMemberType } from "@/components/nav-auth-links";
 import { Link } from "@/i18n/navigation";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import type { Clinic, ClinicSpecialty, MemberLang } from "@/lib/graphql/clinics";
-import { isLoginRequired, isServerError } from "@/lib/graphql/errors";
+import { errorCode, isLoginRequired, isServerError } from "@/lib/graphql/errors";
 import { CREATE_CLINIC, GET_MY_CLINIC, hasNoClinicYet } from "@/lib/graphql/my-clinic";
 import { Link as PlainLink } from "@/lib/plain-navigation";
 
@@ -177,7 +177,7 @@ function ClinicStatusNotice({ clinic }: { clinic: Clinic }) {
 }
 
 type FieldName = "name" | "address" | "description" | "specialties";
-type FormErrorKey = "network" | "expired" | "tooMany" | "generic";
+type FormErrorKey = "network" | "expired" | "unverified" | "tooMany" | "generic";
 
 function ClinicCreateForm({
   onCreated,
@@ -249,6 +249,7 @@ function ClinicCreateForm({
       const message = (error as Error).message;
       if (message.includes("already have a clinic")) onAlreadyExists();
       else if (isLoginRequired(error)) setSubmitError({ key: "expired" });
+      else if (errorCode(error) === "EMAIL_NOT_VERIFIED") setSubmitError({ key: "unverified" });
       else if (!isServerError(error)) setSubmitError({ key: "network" });
       else if (message.includes("Too Many Requests")) setSubmitError({ key: "tooMany" });
       else setSubmitError({ key: "generic", detail: message });

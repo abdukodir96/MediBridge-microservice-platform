@@ -56,7 +56,8 @@
       "title": "Log in to MediBridge",
       "submit": "Log in",
       "noAccount": "Don't have an account?",
-      "signUpLink": "Sign up"
+      "signUpLink": "Sign up",
+      "forgot": "Forgot password?"
     },
     "signup": {
       "title": "Create your account",
@@ -71,6 +72,60 @@
       "phoneLabel": "Phone number",
       "countryLabel": "Country",
       "languageLabel": "Preferred language"
+    },
+    "hero": {
+      "title": "Your journey to Korea's best clinics starts here.",
+      "subtitle": "Join thousands of international patients who found trusted care through MediBridge.",
+      "escrow": "Escrow-protected payments",
+      "chat": "Chat in your own language",
+      "verified": "Only verified, licensed clinics"
+    },
+    "backToLogin": "Back to log in",
+    "forgotPassword": {
+      "title": "Forgot your password?",
+      "text": "Enter the email address of your account. We will send you a link to choose a new password.",
+      "submit": "Send the link",
+      "sending": "Sending...",
+      "sentTitle": "Check your inbox",
+      "sentText": "If {email} has a MediBridge account, a link is on its way. It works for 30 minutes.",
+      "sentHint": "Nothing there after a few minutes? Look in your spam folder, or check the address.",
+      "again": "Use another address"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "text": "Use 6 to 30 characters. You will be logged out on all devices.",
+      "passwordLabel": "New password",
+      "confirmLabel": "Repeat the new password",
+      "mismatch": "The passwords do not match.",
+      "submit": "Save the new password",
+      "saving": "Saving...",
+      "doneTitle": "Your password was changed",
+      "doneText": "You can now log in with your new password.",
+      "newLink": "Request a new link"
+    },
+    "verifyEmail": {
+      "title": "Confirm your email address",
+      "text": "Press the button to confirm that this address belongs to you.",
+      "submit": "Confirm email address",
+      "confirming": "Confirming...",
+      "doneTitle": "Your email address is confirmed",
+      "doneText": "You can now request bookings and list a clinic.",
+      "invalidHint": "Already confirmed? Then you are all set. Otherwise log in and send yourself a new email.",
+      "toAccount": "Go to my account"
+    },
+    "verifyBanner": {
+      "text": "Please confirm your email address. We sent a link to {email}. Until then you can't request a booking or list a clinic.",
+      "resend": "Send again",
+      "sending": "Sending...",
+      "sent": "Sent. Please check your inbox and your spam folder."
+    },
+    "errors": {
+      "linkInvalid": "This link has expired or was already used.",
+      "tooMany": "Too many requests. Please try again later.",
+      "mailUnavailable": "We can't send emails right now. Please try again later.",
+      "network": "Could not reach the server. Please check your connection and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "notVerified": "Please confirm your email address first. The link is in your inbox."
     }
   },
   "clinicProfile": {
@@ -203,7 +258,8 @@
         "expired": "Your session has expired.",
         "tooMany": "Too many attempts. Wait a minute and try again.",
         "generic": "Your clinic couldn't be submitted.",
-        "logIn": "Log in"
+        "logIn": "Log in",
+        "unverified": "Please confirm your email address first. The link is in your inbox."
       }
     },
     "nextSteps": {

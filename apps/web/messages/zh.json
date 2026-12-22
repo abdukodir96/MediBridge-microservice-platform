@@ -56,7 +56,8 @@
       "title": "登录 MediBridge",
       "submit": "登录",
       "noAccount": "还没有账号？",
-      "signUpLink": "注册"
+      "signUpLink": "注册",
+      "forgot": "忘记密码？"
     },
     "signup": {
       "title": "创建账号",
@@ -71,6 +72,60 @@
       "phoneLabel": "电话号码",
       "countryLabel": "国家",
       "languageLabel": "首选语言"
+    },
+    "hero": {
+      "title": "前往韩国优质诊所的旅程，从这里开始。",
+      "subtitle": "已有数千名国际患者通过 MediBridge 找到值得信赖的医疗服务，欢迎加入。",
+      "escrow": "付款由第三方托管保护",
+      "chat": "使用您的语言聊天",
+      "verified": "仅限经过验证的持证诊所"
+    },
+    "backToLogin": "返回登录",
+    "forgotPassword": {
+      "title": "忘记密码？",
+      "text": "请输入您账号的邮箱地址，我们会向您发送设置新密码的链接。",
+      "submit": "发送链接",
+      "sending": "正在发送...",
+      "sentTitle": "请查看您的收件箱",
+      "sentText": "如果 {email} 已注册 MediBridge 账号，您将收到一个链接。该链接 30 分钟内有效。",
+      "sentHint": "几分钟后仍未收到？请查看垃圾邮件文件夹，或检查邮箱地址是否正确。",
+      "again": "使用其他邮箱地址"
+    },
+    "resetPassword": {
+      "title": "设置新密码",
+      "text": "请使用 6 至 30 个字符。您将在所有设备上退出登录。",
+      "passwordLabel": "新密码",
+      "confirmLabel": "再次输入新密码",
+      "mismatch": "两次输入的密码不一致。",
+      "submit": "保存新密码",
+      "saving": "正在保存...",
+      "doneTitle": "您的密码已更改",
+      "doneText": "现在可以使用新密码登录。",
+      "newLink": "重新获取链接"
+    },
+    "verifyEmail": {
+      "title": "验证您的邮箱地址",
+      "text": "请点击按钮，确认此邮箱地址属于您本人。",
+      "submit": "验证邮箱地址",
+      "confirming": "正在验证...",
+      "doneTitle": "您的邮箱地址已验证",
+      "doneText": "现在您可以提交预约请求或登记诊所。",
+      "invalidHint": "如果您已经完成验证，则无需再操作。否则请登录并重新发送验证邮件。",
+      "toAccount": "前往我的账号"
+    },
+    "verifyBanner": {
+      "text": "请验证您的邮箱地址。我们已向 {email} 发送链接。验证之前，您无法提交预约请求或登记诊所。",
+      "resend": "重新发送",
+      "sending": "正在发送...",
+      "sent": "已发送。请查看收件箱和垃圾邮件文件夹。"
+    },
+    "errors": {
+      "linkInvalid": "该链接已失效或已被使用。",
+      "tooMany": "请求过于频繁，请稍后再试。",
+      "mailUnavailable": "目前无法发送邮件，请稍后再试。",
+      "network": "无法连接到服务器，请检查网络后重试。",
+      "generic": "出现问题，请重试。",
+      "notVerified": "请先验证您的邮箱地址，链接已发送至您的收件箱。"
     }
   },
   "clinicProfile": {
@@ -203,7 +258,8 @@
         "expired": "您的登录已过期。",
         "tooMany": "尝试次数过多，请一分钟后再试。",
         "generic": "诊所提交失败。",
-        "logIn": "登录"
+        "logIn": "登录",
+        "unverified": "请先验证您的邮箱地址，链接已发送至您的收件箱。"
       }
     },
     "nextSteps": {
