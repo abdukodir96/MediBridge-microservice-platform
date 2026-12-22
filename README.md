@@ -77,6 +77,9 @@ docker compose exec core npx ts-node -r tsconfig-paths/register src/seed/seed-fi
   or confirm an email. Turn click tracking off at the mail provider: it routes
   the links in mails, which let their holder set a password, through its
   servers.
+- **`/files` next to `/graphql`** — documents go through `core`, so a proxy in
+  front has to pass `/files` on too and allow request bodies of 11 MB (nginx:
+  `client_max_body_size 11m`).
 - `TCP_HOST` — `core` and `payment` listen for internal messages on loopback
   by default. Those messages carry no authentication (Payment's move money),
   so use `0.0.0.0` only inside a private network and never publish the ports.
@@ -221,8 +224,48 @@ content reasonably well there.
 `/clinics/new` (header "For Clinics", footer "List your clinic", and the empty
 My Clinic dashboard) lets a `CLINIC` account add its clinic, in all 4
 languages. The clinic starts as `PENDING`, and the same page then shows its
-status until an admin approves it in the review queue. Photos are optional and
-need the Cloudinary keys.
+status until an admin approves it in the review queue. Photos and license
+documents are optional and need the Cloudinary keys; an admin sees in the queue
+whether there are licenses and decides.
+
+## License and medical documents
+
+Clinics add license documents while listing the clinic, or later on the same
+page or in the clinic profile. Patients add medical documents to a booking
+request. PDF, JPG and PNG, 10 MB each, 5 per clinic or booking.
+
+| | Who can open it |
+| --- | --- |
+| License | the clinic's owner and admins |
+| Medical document | the patient who uploaded it and the clinic of that booking |
+
+Everyone else gets "not found", admins included for medical documents. The
+clinic loses access when the booking is cancelled or the clinic is not verified
+(any more). Only whoever uploaded a file can delete it. All of these rules are
+in `FileService` (`apps/core/src/components/file`).
+
+- **There is no link to a document.** The browser asks `core` (`GET /files/:id`)
+  with the login in a header, `core` checks the rules at every request and passes
+  the content on. It fetches it from Cloudinary with a signed address that is
+  valid for one minute and never leaves the server.
+- **In Cloudinary** they are `raw` files of the type `authenticated` with a
+  random name. Free accounts block the delivery of PDF files by default: if PDFs
+  can be uploaded but not opened, allow them under Settings > Security. Everyone
+  who can log in to the Cloudinary account can see the files, so keep that
+  account to as few people as possible.
+- **The type is read from the first bytes**, not from the name, and the saved
+  name always gets the matching extension. Documents are only ever downloaded,
+  never shown inside the site. They are not scanned for viruses.
+- **Limits**: 30 uploads per member and hour, 15 files that belong to no
+  submitted form.
+- **How long they are kept** (`file-cleanup.service.ts`, runs every hour): files
+  of a form that was never submitted 1 day; documents of a cancelled booking
+  until the next run; other medical documents until 90 days after the preferred
+  date or the last change of the booking, whichever is later; licenses until the
+  owner removes them.
+
+Tests for these rules need a MongoDB on `localhost:27017` and use a stand-in for
+Cloudinary: `cd apps/core && npm run test:e2e -- file`.
 
 ## Known limitations / tech debt
 
@@ -251,11 +294,6 @@ need the Cloudinary keys.
   while an owner still has two PENDING clinics. Existing fixture data (one
   owner with ~25 clinics, from earlier testing) still has the old duplicates —
   harmless test artifact, not a live bug, left as-is.
-- **`clinicLicenses`** is ready at the schema and mutation level, but the
-  frontend UI is deliberately not built: the correct version requires
-  showing the clinic's uploaded documents in the Admin Clinic Review Queue
-  and gating VERIFIED status on that review. The current Admin panel has no
-  document-viewing capability yet — this is a separate, future feature.
 - **Orphaned Cloudinary files.** Replacing or removing an uploaded image
   (gallery photo, procedure image, avatar) never deletes the old file from
   Cloudinary — accepted as an MVP tradeoff, no delete-asset flow exists yet.
@@ -409,9 +447,6 @@ original text is new or was edited, not once per page view.
 - **RabbitMQ** — no async message queue between services yet; everything
   is synchronous TCP (Gateway ↔ Core/Payment) or direct GraphQL/HTTP (Chat
   ↔ AI). Would matter most for retrying failed translations (see above).
-- **`MedicalDocument` module / booking document uploads** — deferred as a
-  separate, larger feature (distinct from the image-upload work already
-  done for clinic galleries, procedures, and profile photos).
 
 ### Chat
 
