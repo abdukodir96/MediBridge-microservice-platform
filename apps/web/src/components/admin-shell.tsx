@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useApolloClient } from "@apollo/client/react";
+import { clearSession } from "@/lib/session";
 import { Link, usePathname, useRouter } from "@/lib/plain-navigation";
 
 const adminNav = [
@@ -14,16 +16,15 @@ const adminNav = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const apolloClient = useApolloClient();
   const [adminEmail] = useState<string | null>(() =>
     typeof window === "undefined" ? null : localStorage.getItem("memberEmail"),
   );
 
-  const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("memberType");
-    localStorage.removeItem("memberEmail");
-    localStorage.removeItem("memberNick");
-    window.dispatchEvent(new Event("storage"));
+  const handleLogout = async () => {
+    clearSession();
+    // Drop cached clinics and owner emails too (same as nav-auth-links.tsx)
+    await apolloClient.clearStore();
     router.push("/login");
   };
 
@@ -40,7 +41,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <span>{adminEmail}</span>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
             className="h-7 w-7 cursor-pointer rounded-full bg-brand-gold text-xs font-bold text-brand-teal-900"
             aria-label="Log out"
             title="Log out"

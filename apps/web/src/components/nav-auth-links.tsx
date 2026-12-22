@@ -4,6 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Link, usePathname } from "@/lib/plain-navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useApolloClient } from "@apollo/client/react";
+import { clearSession } from "@/lib/session";
 
 export type MemberType = "PATIENT" | "CLINIC";
 
@@ -46,8 +47,7 @@ export function NavAuthLinks() {
   }, []);
 
   const logOut = async () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("memberType");
+    clearSession();
     // Clears Apollo's InMemoryCache without refetching active queries — the
     // next page is /login anyway. Without this, a subsequent login as a
     // different member could briefly show the previous session's cached
