@@ -12,6 +12,7 @@ import { Booking } from '../../libs/dto/booking/booking';
 import { Clinic } from '../../libs/dto/clinic/clinic';
 import { BookingStatus } from '../../libs/enums/booking.enum';
 import { ClinicStatus } from '../../libs/enums/clinic.enum';
+import { MemberType } from '../../libs/enums/member.enum';
 
 const DUPLICATE_KEY_ERROR = 11000;
 
@@ -108,6 +109,27 @@ export class ReviewService {
 		]);
 
 		return { list, total };
+	}
+
+	// The review's author, or an admin (e.g. an abusive or false review). A
+	// deleted review can be written again: the booking is free for one review.
+	public async deleteReview(
+		member: { _id: ObjectId; memberType: MemberType },
+		reviewId: ObjectId,
+	): Promise<boolean> {
+		assertValidObjectId(reviewId, 'review');
+		const isAdmin = member.memberType === MemberType.ADMIN;
+		const review = await this.reviewModel
+			.findOneAndDelete({
+				_id: reviewId,
+				...(isAdmin ? {} : { reviewPatientId: member._id }),
+			})
+			.exec();
+		// The same answer for "not yours" and "does not exist"
+		if (!review) throw new NotFoundException('Review not found');
+
+		await this.recalculateClinicRating(review.reviewClinicId);
+		return true;
 	}
 
 	private async recalculateClinicRating(clinicId: ObjectId): Promise<void> {

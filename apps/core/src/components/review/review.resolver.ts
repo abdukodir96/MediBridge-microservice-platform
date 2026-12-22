@@ -29,6 +29,21 @@ export class ReviewResolver {
 		return await this.reviewService.createReview(patientId, input);
 	}
 
+	// The review's author, or an admin
+	@Roles(MemberType.PATIENT, MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Boolean)
+	public async deleteReview(
+		@Args('reviewId') reviewId: string,
+		@AuthMember() member: { _id: ObjectId; memberType: MemberType },
+	): Promise<boolean> {
+		console.log('Mutation: deleteReview');
+		return await this.reviewService.deleteReview(
+			member,
+			reviewId as unknown as ObjectId,
+		);
+	}
+
 	// Anyone — lists a clinic's reviews
 	@Query(() => Reviews)
 	public async getReviewsByClinic(
