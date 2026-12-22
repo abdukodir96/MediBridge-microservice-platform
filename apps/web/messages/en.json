@@ -268,5 +268,51 @@
       "review": "An admin reviews them.",
       "live": "Once approved, your clinic appears in search and patients can book."
     }
+  },
+  "files": {
+    "hint": "PDF, JPG or PNG, up to 10MB each, {max} files at most",
+    "download": "Download",
+    "downloadNamed": "Download {name}",
+    "removeNamed": "Remove {name}",
+    "uploading": "Uploading {name}...",
+    "empty": "No documents.",
+    "close": "Close",
+    "errors": {
+      "type": "Only PDF, JPG and PNG files are supported.",
+      "size": "Each file must be 10MB or smaller.",
+      "limit": "There are too many files. Remove one first.",
+      "tooMany": "Too many attempts. Please try again later.",
+      "expired": "Please log in again.",
+      "unverified": "Please confirm your email address first. The link is in your inbox.",
+      "unavailable": "Documents can't be uploaded or opened right now. Please try again later.",
+      "missing": "This document is no longer available.",
+      "gone": "Some documents are no longer available. Please add them again.",
+      "network": "Couldn't reach the server. Check your connection and try again.",
+      "generic": "Something went wrong with this document. Please try again."
+    },
+    "medical": {
+      "prompt": "Add lab reports or previous records",
+      "privacy": "Only you and this clinic can open your documents. They are deleted 90 days after your visit, or when the booking is cancelled.",
+      "uploading": "Uploading documents..."
+    },
+    "dialog": {
+      "mineTitle": "Your documents",
+      "mineText": "Only you and {clinic} can open them. Removing one deletes it for the clinic too.",
+      "patientTitle": "Documents from {name}",
+      "patientText": "Medical records are private. Download them only if you need them for this treatment.",
+      "licensesTitle": "Licenses of {clinic}"
+    },
+    "licenses": {
+      "title": "License documents",
+      "text": "For example your medical institution license or business registration. Only you and our admins can open them; patients never see them.",
+      "prompt": "Add license documents",
+      "loading": "Loading...",
+      "loadError": "Your documents couldn't be loaded. Reload the page to try again.",
+      "removeTitle": "Remove this document?",
+      "removeText": "{name} will be deleted. Our admins won't be able to open it any more.",
+      "removeConfirm": "Remove",
+      "removeCancel": "Cancel",
+      "uploading": "Uploading documents..."
+    }
   }
 }

@@ -268,5 +268,51 @@
       "review": "管理员进行审核。",
       "live": "批准后，您的诊所会出现在搜索结果中，患者即可预约。"
     }
+  },
+  "files": {
+    "hint": "PDF、JPG 或 PNG，每个文件不超过 10MB，最多 {max} 个",
+    "download": "下载",
+    "downloadNamed": "下载 {name}",
+    "removeNamed": "删除 {name}",
+    "uploading": "正在上传 {name}...",
+    "empty": "没有文件。",
+    "close": "关闭",
+    "errors": {
+      "type": "仅支持 PDF、JPG 和 PNG 文件。",
+      "size": "每个文件不能超过 10MB。",
+      "limit": "文件过多，请先删除一个。",
+      "tooMany": "请求过于频繁，请稍后再试。",
+      "expired": "请重新登录。",
+      "unverified": "请先验证您的邮箱地址，链接在您的收件箱中。",
+      "unavailable": "目前无法上传或打开文件，请稍后再试。",
+      "missing": "该文件已不可用。",
+      "gone": "部分文件已不可用，请重新添加。",
+      "network": "无法连接服务器，请检查网络后重试。",
+      "generic": "文件处理失败，请重试。"
+    },
+    "medical": {
+      "prompt": "添加检查报告或既往病历",
+      "privacy": "只有您和这家诊所可以打开您的文件。就诊 90 天后或预约取消时，文件将被删除。",
+      "uploading": "正在上传文件..."
+    },
+    "dialog": {
+      "mineTitle": "您的文件",
+      "mineText": "只有您和 {clinic} 可以打开。删除后，诊所也将无法查看。",
+      "patientTitle": "{name} 的文件",
+      "patientText": "病历属于隐私信息，请仅在本次治疗需要时下载。",
+      "licensesTitle": "{clinic} 的执照"
+    },
+    "licenses": {
+      "title": "执照文件",
+      "text": "例如医疗机构执照或营业执照。只有您和管理员可以打开，患者不会看到。",
+      "prompt": "添加执照文件",
+      "loading": "加载中...",
+      "loadError": "无法加载您的文件，请刷新页面重试。",
+      "removeTitle": "删除该文件？",
+      "removeText": "{name} 将被删除，管理员也将无法再打开。",
+      "removeConfirm": "删除",
+      "removeCancel": "取消",
+      "uploading": "正在上传文件..."
+    }
   }
 }

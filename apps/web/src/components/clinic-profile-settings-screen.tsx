@@ -20,6 +20,7 @@ import {
   ProfileField,
   SPECIALTY_OPTIONS,
 } from "@/components/clinic-form-fields";
+import { ClinicLicenses } from "@/components/clinic-licenses";
 import { useProfileImage } from "@/components/use-profile-image";
 import { useClinic } from "@/context/clinic-context";
 import { UPDATE_CLINIC } from "@/lib/graphql/clinic-settings";
@@ -56,6 +57,10 @@ export function ClinicProfileSettingsScreen() {
           </header>
 
           <ClinicProfileForm clinic={clinic} />
+
+          <div className="mt-8">
+            <ClinicLicenses />
+          </div>
         </section>
       </div>
     </main>

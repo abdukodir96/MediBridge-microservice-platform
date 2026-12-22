@@ -36,8 +36,8 @@ interface CreateClinicData {
 }
 
 // Same fields as GET_MY_CLINIC, so the result can be cached as its answer
-export const CREATE_CLINIC: TypedDocumentNode<CreateClinicData, { input: ClinicInput }> = gql`
-	mutation CreateClinic($input: ClinicInput!) {
+export const CREATE_CLINIC: TypedDocumentNode<CreateClinicData, { input: ClinicInput & { clinicLicenseIds?: string[] } }> = gql`
+	mutation CreateClinic($input: CreateClinicInput!) {
 		createClinic(input: $input) {
 			_id
 			clinicName

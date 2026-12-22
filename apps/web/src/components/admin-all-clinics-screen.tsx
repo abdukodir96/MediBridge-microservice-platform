@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/lib/plain-navigation";
 import Swal from "sweetalert2";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -11,6 +12,7 @@ import {
   type AdminClinic,
   type ClinicStatus,
 } from "@/lib/graphql/admin";
+import { FilesDialog } from "@/components/files-dialog";
 import { useMessageClinic } from "@/lib/chat/use-message-clinic";
 
 type TabValue = "ALL" | ClinicStatus;
@@ -26,9 +28,13 @@ export function AdminAllClinicsScreen() {
   const { data: countsData } = useQuery(GET_CLINIC_STATUS_COUNTS);
   const { data, loading, error, refetch } = useQuery(GET_CLINICS_FOR_ADMIN, {
     variables: { input: { status: tab === "ALL" ? undefined : tab, limit: 50 } },
+    // The owner may have added or removed licenses since the last visit
+    fetchPolicy: "cache-and-network",
   });
   const [updateClinicStatus, { loading: updating }] = useMutation(UPDATE_CLINIC_STATUS);
   const { messageClinic, openingFor } = useMessageClinic();
+  const tDialog = useTranslations("files.dialog");
+  const [licensesOf, setLicensesOf] = useState<AdminClinic | null>(null);
 
   const counts = countsData?.getClinicStatusCounts;
   const clinics = data?.getClinicsForAdmin.list ?? [];
@@ -170,6 +176,15 @@ export function AdminAllClinicsScreen() {
                   </td>
                   <td className="border-b border-brand-line px-3 py-3">
                     <div className="flex justify-end gap-1.5">
+                      {clinic.licenses.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setLicensesOf(clinic)}
+                          className="cursor-pointer rounded-md border border-brand-line px-2.5 py-1.5 text-[11px] font-semibold text-brand-teal-700"
+                        >
+                          📎 Licenses ({clinic.licenses.length})
+                        </button>
+                      )}
                       {clinic.clinicStatus === "VERIFIED" && (
                         <>
                           <Link
@@ -223,6 +238,14 @@ export function AdminAllClinicsScreen() {
           </table>
         )}
       </div>
+
+      {licensesOf && (
+        <FilesDialog
+          title={tDialog("licensesTitle", { clinic: licensesOf.clinicName })}
+          files={licensesOf.licenses}
+          onClose={() => setLicensesOf(null)}
+        />
+      )}
     </div>
   );
 }

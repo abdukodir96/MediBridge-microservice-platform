@@ -18,7 +18,10 @@ import {
   ProfileField,
   SPECIALTY_OPTIONS,
 } from "@/components/clinic-form-fields";
+import { ClinicLicenses } from "@/components/clinic-licenses";
+import { FilePicker } from "@/components/file-picker";
 import { useMemberType } from "@/components/nav-auth-links";
+import { useFileUpload } from "@/components/use-file-upload";
 import { Link } from "@/i18n/navigation";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import type { Clinic, ClinicSpecialty, MemberLang } from "@/lib/graphql/clinics";
@@ -97,7 +100,14 @@ function OwnerContent() {
   const [created, setCreated] = useState<Clinic | null>(null);
 
   const clinic = data?.getMyClinic ?? created;
-  if (clinic) return <ClinicStatusNotice clinic={clinic} />;
+  if (clinic) {
+    return (
+      <div className="min-w-0 space-y-6">
+        <ClinicStatusNotice clinic={clinic} />
+        <ClinicLicenses />
+      </div>
+    );
+  }
   if (loading) return <Spinner />;
   if (error && isLoginRequired(error)) {
     return (
@@ -188,12 +198,14 @@ function ClinicCreateForm({
 }) {
   const t = useTranslations("clinicCreate.form");
   const tClinics = useTranslations("clinics");
+  const tLicenses = useTranslations("files.licenses");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
   const [specialties, setSpecialties] = useState<ClinicSpecialty[]>([]);
   const [langs, setLangs] = useState<MemberLang[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const licenses = useFileUpload("CLINIC_LICENSE");
   const [showErrors, setShowErrors] = useState(false);
   const [submitError, setSubmitError] = useState<{ key: FormErrorKey; detail?: string } | null>(null);
   const [createClinic, { loading }] = useMutation(CREATE_CLINIC, {
@@ -205,7 +217,8 @@ function ClinicCreateForm({
     },
   });
 
-  const uploading = photos.some((photo) => photo.url === null);
+  const uploadingPhotos = photos.some((photo) => photo.url === null);
+  const uploading = uploadingPhotos || licenses.uploading.length > 0;
   const trimmedName = name.trim();
   const invalid: Partial<Record<FieldName, string>> = {
     ...((trimmedName.length < NAME_MIN || trimmedName.length > NAME_MAX) && {
@@ -238,6 +251,7 @@ function ClinicCreateForm({
             clinicSpecialties: specialties,
             clinicLangs: langs,
             clinicImages: photos.flatMap((photo) => photo.url ?? []),
+            clinicLicenseIds: licenses.files.map((file) => file._id),
           },
         },
       });
@@ -250,6 +264,12 @@ function ClinicCreateForm({
       if (message.includes("already have a clinic")) onAlreadyExists();
       else if (isLoginRequired(error)) setSubmitError({ key: "expired" });
       else if (errorCode(error) === "EMAIL_NOT_VERIFIED") setSubmitError({ key: "unverified" });
+      else if (errorCode(error) === "FILE_UNAVAILABLE") {
+        // Removed from the server after a day without submitting
+        licenses.setFiles([]);
+        licenses.setError("gone");
+        document.getElementById("clinic-licenses")?.scrollIntoView({ block: "center" });
+      }
       else if (!isServerError(error)) setSubmitError({ key: "network" });
       else if (message.includes("Too Many Requests")) setSubmitError({ key: "tooMany" });
       else setSubmitError({ key: "generic", detail: message });
@@ -334,6 +354,13 @@ function ClinicCreateForm({
         <PhotoPicker photos={photos} onChange={setPhotos} />
       </FormCard>
 
+      <FormCard title={tLicenses("title")}>
+        <div id="clinic-licenses">
+          <p className="mb-4 text-sm leading-6 text-brand-muted">{tLicenses("text")}</p>
+          <FilePicker upload={licenses} prompt={tLicenses("prompt")} />
+        </div>
+      </FormCard>
+
       {submitError && (
         <p role="alert" className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {t(`submitError.${submitError.key}`)}
@@ -347,7 +374,13 @@ function ClinicCreateForm({
       )}
 
       <button type="submit" disabled={loading || uploading} className={`${primaryButton} w-full sm:w-auto`}>
-        {loading ? t("submitting") : uploading ? t("uploading") : t("submit")}
+        {loading
+          ? t("submitting")
+          : uploadingPhotos
+            ? t("uploading")
+            : uploading
+              ? tLicenses("uploading")
+              : t("submit")}
       </button>
     </form>
   );

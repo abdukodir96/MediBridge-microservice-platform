@@ -1,6 +1,7 @@
 import { gql } from "@apollo/client";
 import type { TypedDocumentNode } from "@apollo/client";
 import type { ClinicSpecialty, MemberLang } from "@/lib/graphql/clinics";
+import { PRIVATE_FILE_FIELDS, type PrivateFile } from "@/lib/graphql/files";
 
 export type ClinicStatus = "PENDING" | "VERIFIED" | "SUSPENDED";
 
@@ -11,7 +12,7 @@ export interface AdminClinic {
 	clinicStatus: ClinicStatus;
 	clinicSpecialties: ClinicSpecialty[];
 	clinicLangs: MemberLang[];
-	clinicLicenses: string[];
+	licenses: PrivateFile[];
 	clinicRating: number;
 	clinicReviewCount: number;
 	createdAt: string;
@@ -56,7 +57,9 @@ export const GET_CLINICS_FOR_ADMIN: TypedDocumentNode<GetClinicsForAdminData, Ge
 				clinicStatus
 				clinicSpecialties
 				clinicLangs
-				clinicLicenses
+				licenses {
+					...PrivateFileFields
+				}
 				clinicRating
 				clinicReviewCount
 				createdAt
@@ -67,6 +70,7 @@ export const GET_CLINICS_FOR_ADMIN: TypedDocumentNode<GetClinicsForAdminData, Ge
 			}
 		}
 	}
+	${PRIVATE_FILE_FIELDS}
 `;
 
 interface UpdateClinicStatusData {

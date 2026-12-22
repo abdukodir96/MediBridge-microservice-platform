@@ -8,6 +8,7 @@ import {
   UPDATE_CLINIC_STATUS,
   type AdminClinic,
 } from "@/lib/graphql/admin";
+import { FileList } from "@/components/file-list";
 import { langLabel, titleCaseEnum } from "@/lib/clinic-format";
 import { useMessageClinic } from "@/lib/chat/use-message-clinic";
 
@@ -27,6 +28,8 @@ export function AdminClinicReviewScreen() {
   );
   const { data, loading, error, refetch } = useQuery(GET_CLINICS_FOR_ADMIN, {
     variables: { input: { status: "PENDING", limit: 50 } },
+    // The owner may have added or removed licenses since the last visit
+    fetchPolicy: "cache-and-network",
   });
   const [updateClinicStatus, { loading: updating }] = useMutation(UPDATE_CLINIC_STATUS);
   const { messageClinic, openingFor } = useMessageClinic();
@@ -38,7 +41,10 @@ export function AdminClinicReviewScreen() {
     const result = await Swal.fire({
       icon: "question",
       title: `Verify ${clinic.clinicName}?`,
-      text: "This makes the clinic visible to patients immediately.",
+      text:
+        clinic.licenses.length === 0
+          ? "This clinic has not uploaded any license documents. Verifying makes it visible to patients immediately."
+          : "This makes the clinic visible to patients immediately.",
       showCancelButton: true,
       confirmButtonColor: "#125453",
       cancelButtonColor: "#64748b",
@@ -170,8 +176,14 @@ export function AdminClinicReviewScreen() {
 
                 <p className="mt-3 text-[11.5px] text-brand-muted">
                   Owner: {clinic.owner.memberEmail}
-                  {clinic.clinicLicenses.length === 0 && " · no licenses uploaded yet ⚠️"}
+                  {clinic.licenses.length === 0 && " · no licenses uploaded yet ⚠️"}
                 </p>
+                {clinic.licenses.length > 0 && (
+                  <div className="mt-3 max-w-xl">
+                    <p className="mb-2 text-xs font-bold text-brand-ink">License documents</p>
+                    <FileList files={clinic.licenses} />
+                  </div>
+                )}
 
                 <div className="mt-3 flex gap-2">
                   <button
