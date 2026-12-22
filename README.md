@@ -35,7 +35,7 @@ international patients with verified Korean clinics.
 ## Getting started
 
 ```bash
-cp .env.example .env   # fill in JWT_SECRET (any value is fine for local dev)
+cp .env.example .env   # fill in JWT_SECRET: openssl rand -hex 32
 docker compose up --build
 ```
 
@@ -50,9 +50,11 @@ Once it's up:
 
 - Gateway GraphQL: http://localhost:3000/graphql
 - Core GraphQL (direct): http://localhost:3001/graphql
-- Payment: TCP-only (no public HTTP API), reachable from `core` on port 3004
+- Payment: TCP-only and not published, reachable from `core` on port 3004
 - Chat (Socket.io): ws://localhost:3005
-- AI service (translation): http://localhost:8000
+- AI service (translation): http://localhost:8000 (this machine only)
+
+To run a service without Docker, copy its `apps/<name>/.env.example`.
 
 Databases start empty. To seed fixture accounts (a verified clinic + a
 patient) for manual testing:
@@ -60,6 +62,20 @@ patient) for manual testing:
 ```bash
 docker compose exec core npx ts-node -r tsconfig-paths/register src/seed/seed-fixtures.ts
 ```
+
+## Before going to production
+
+- `NODE_ENV=production` — turns Playground, introspection, stack traces and
+  "any origin" CORS off. `core` and `chat` then refuse to start with the
+  example `JWT_SECRET` or one shorter than 32 characters.
+- `CORS_ORIGINS` — the web app's address. Empty means no browser may call the
+  API in production.
+- `TRUST_PROXY_HOPS` — the number of proxies in front (nginx = 1). Left at 0
+  behind a proxy, all visitors share one IP in the rate limits; set too high,
+  clients can fake their IP.
+- `TCP_HOST` — `core` and `payment` listen for internal messages on loopback
+  by default. Those messages carry no authentication (Payment's move money),
+  so use `0.0.0.0` only inside a private network and never publish the ports.
 
 ## Security
 
@@ -74,11 +90,26 @@ Login is hardened against brute-force and enumeration:
   `LoginAttempt` record (no Redis needed) locks out further attempts for
   30s → 2m → 8m → up to 30m as failures pile up. Scoping to the IP pair
   means an attacker hammering one account from one IP can't lock the real
-  owner out from logging in elsewhere.
+  owner out from logging in elsewhere. The email is normalized first and the
+  IP is `req.ip`, never the raw `X-Forwarded-For` header, so neither
+  `User@x.com` spellings nor a forged header give fresh attempts.
 - **Adaptive hCaptcha.** After 3 failures on the same email+IP, the next
   login attempt requires a verified hCaptcha token (checked server-side
   against hCaptcha's `siteverify` API) — real users essentially never see
   it, since 1-2 mistyped passwords are unpunished.
+
+Other rules the code relies on:
+
+- **Public queries never carry contact details.** A review's `patient` is a
+  `ReviewAuthor` (nick, image, country, language), and `Clinic.owner` resolves
+  only for an admin or the owner.
+- **Status and role come from the database on every request**, not from the
+  30-day token. Chat asks Core the same question at the handshake.
+- **Socket payloads are checked to be plain id strings** before any query — an
+  object such as `{ "$gte": "..." }` would run as a MongoDB operator.
+- **Money moves only on the exact status that was read.** Cancelling and
+  paying at the same moment can end in one of two states: paid and held, or
+  cancelled and refunded.
 
 ## Translation
 
@@ -253,9 +284,9 @@ separately: `getClinic`/`getClinics`/`getProceduresByClinic` all take an
 optional `locale` argument. English (or no `locale` at all — existing
 callers are unaffected) returns content exactly as authored; any other
 supported locale returns an AI-translated version, cached in a new
-`ContentTranslation` collection (`{ entityType, entityId, locale, fields }`,
-unique per triple) so the AI service is only ever called once per
-entity+locale, not once per page view.
+`ContentTranslation` collection (`{ entityType, entityId, locale, fields,
+sources }`, unique per triple) so the AI service is only called when a field's
+original text is new or was edited, not once per page view.
 
 - **Fail-open, and only caches on full success.** If the AI service errors
   or times out, the field falls back to its original English text for that
