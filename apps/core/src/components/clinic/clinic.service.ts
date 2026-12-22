@@ -107,6 +107,14 @@ export class ClinicService {
 		return clinic;
 	}
 
+	// For a booking's own patient/clinic: no VERIFIED filter. With it, one
+	// suspended clinic made the patient's whole bookings list fail to load.
+	public async getBookedClinic(clinicId: ObjectId): Promise<Clinic> {
+		const clinic = await this.clinicModel.findById(clinicId).exec();
+		if (!clinic) throw new NotFoundException('Clinic not found');
+		return clinic;
+	}
+
 	// CLINIC role — finds its own clinic (via token)
 	//
 	// No status filter here (unlike getClinic) — deliberately. The owner must
@@ -167,7 +175,12 @@ export class ClinicService {
 					from: this.procedureModel.collection.name,
 					let: { clinicId: '$_id' },
 					pipeline: [
-						{ $match: { $expr: { $eq: ['$procedureClinicId', '$$clinicId'] } } },
+						{
+							$match: {
+								$expr: { $eq: ['$procedureClinicId', '$$clinicId'] },
+								procedureDeletedAt: null,
+							},
+						},
 						{ $project: { _id: 0, procedurePriceMin: 1, procedurePriceMax: 1 } },
 					],
 					as: 'procedures',

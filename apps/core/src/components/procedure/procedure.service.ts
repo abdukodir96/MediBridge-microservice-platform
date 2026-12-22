@@ -22,6 +22,10 @@ const SORT_MAP: Record<ProcedureSort, Record<string, 1 | -1>> = {
 	[ProcedureSort.NEWEST]: { createdAt: -1 },
 };
 
+// Deleted procedures stay in the collection for old bookings (see the schema);
+// `null` also matches documents saved before this field existed.
+const NOT_DELETED = { procedureDeletedAt: null };
+
 const assertValidObjectId = (id: ObjectId | string): void => {
 	if (!isValidObjectId(id)) {
 		throw new BadRequestException('Invalid procedure id');
@@ -93,10 +97,13 @@ export class ProcedureService {
 
 		const [list, total] = await Promise.all([
 			this.procedureModel
-				.find({ procedureClinicId: clinic._id })
+				.find({ procedureClinicId: clinic._id, ...NOT_DELETED })
 				.sort({ createdAt: -1 })
 				.exec(),
-			this.procedureModel.countDocuments({ procedureClinicId: clinic._id }),
+			this.procedureModel.countDocuments({
+				procedureClinicId: clinic._id,
+				...NOT_DELETED,
+			}),
 		]);
 
 		return { list, total };
@@ -115,10 +122,13 @@ export class ProcedureService {
 
 		const [list, total] = await Promise.all([
 			this.procedureModel
-				.find({ procedureClinicId: clinicId })
+				.find({ procedureClinicId: clinicId, ...NOT_DELETED })
 				.sort({ createdAt: -1 })
 				.exec(),
-			this.procedureModel.countDocuments({ procedureClinicId: clinicId }),
+			this.procedureModel.countDocuments({
+				procedureClinicId: clinicId,
+				...NOT_DELETED,
+			}),
 		]);
 
 		if (locale) {
@@ -153,7 +163,7 @@ export class ProcedureService {
 			limit = 10,
 		} = input;
 
-		const match: any = {};
+		const match: any = { ...NOT_DELETED };
 		if (categories?.length) match.procedureCategory = { $in: categories };
 		// Overlap with the requested [priceMin, priceMax] window
 		if (priceMin != null) match.procedurePriceMax = { $gte: priceMin };
@@ -199,7 +209,9 @@ export class ProcedureService {
 	// for a procedure that belongs to a not-yet-VERIFIED clinic.
 	public async getProcedure(procedureId: ObjectId, viewerId?: ObjectId): Promise<Procedure> {
 		assertValidObjectId(procedureId);
-		const procedure = await this.procedureModel.findById(procedureId).exec();
+		const procedure = await this.procedureModel
+			.findOne({ _id: procedureId, ...NOT_DELETED })
+			.exec();
 		if (!procedure) throw new NotFoundException('Procedure not found');
 
 		const clinic = await this.clinicModel
@@ -216,6 +228,13 @@ export class ProcedureService {
 		return procedure;
 	}
 
+	// For a booking's own patient/clinic: no VERIFIED or deleted filter, since
+	// the booking must keep showing what was booked. null if the document is
+	// really gone (procedures used to be removed for good).
+	public async getBookedProcedure(procedureId: ObjectId): Promise<Procedure | null> {
+		return await this.procedureModel.findById(procedureId).exec();
+	}
+
 	// CLINIC role — updates its own procedure
 	public async updateProcedure(
 		ownerId: ObjectId,
@@ -224,7 +243,9 @@ export class ProcedureService {
 	): Promise<Procedure> {
 		assertValidObjectId(procedureId);
 
-		const procedure = await this.procedureModel.findById(procedureId).exec();
+		const procedure = await this.procedureModel
+			.findOne({ _id: procedureId, ...NOT_DELETED })
+			.exec();
 		if (!procedure) throw new NotFoundException('Procedure not found');
 
 		// A partial update may only touch one of the two price fields — check
@@ -254,14 +275,17 @@ export class ProcedureService {
 		return result as Procedure;
 	}
 
-	// CLINIC role — deletes its own procedure
+	// CLINIC role — deletes its own procedure (hidden everywhere, but kept for
+	// the bookings that reference it)
 	public async deleteProcedure(
 		ownerId: ObjectId,
 		procedureId: ObjectId,
 	): Promise<Procedure> {
 		assertValidObjectId(procedureId);
 
-		const procedure = await this.procedureModel.findById(procedureId).exec();
+		const procedure = await this.procedureModel
+			.findOne({ _id: procedureId, ...NOT_DELETED })
+			.exec();
 		if (!procedure) throw new NotFoundException('Procedure not found');
 
 		// OWNERSHIP check
@@ -273,7 +297,11 @@ export class ProcedureService {
 		}
 
 		const result = await this.procedureModel
-			.findByIdAndDelete(procedureId)
+			.findByIdAndUpdate(
+				procedureId,
+				{ procedureDeletedAt: new Date() },
+				{ new: true },
+			)
 			.exec();
 		return result as Procedure;
 	}

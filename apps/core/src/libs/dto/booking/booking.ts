@@ -59,8 +59,8 @@ export class Booking {
 	@Field(() => Clinic)
 	clinic: Clinic;
 
-	@Field(() => Procedure)
-	procedure: Procedure;
+	@Field(() => Procedure, { nullable: true })
+	procedure?: Procedure | null;
 }
 
 // List + total count (pagination)

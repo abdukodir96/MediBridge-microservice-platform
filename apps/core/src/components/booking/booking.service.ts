@@ -73,6 +73,7 @@ export class BookingService {
 			.findOne({
 				_id: procedureId,
 				procedureClinicId: clinicId,
+				procedureDeletedAt: null,
 			})
 			.exec();
 		if (!procedure) {

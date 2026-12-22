@@ -147,11 +147,13 @@ export class BookingResolver {
 
 	@ResolveField('clinic', () => Clinic)
 	async resolveClinic(@Parent() booking: Booking): Promise<Clinic> {
-		return this.clinicService.getClinic(booking.bookingClinicId);
+		return this.clinicService.getBookedClinic(booking.bookingClinicId);
 	}
 
-	@ResolveField('procedure', () => Procedure)
-	async resolveProcedure(@Parent() booking: Booking): Promise<Procedure> {
-		return this.procedureService.getProcedure(booking.bookingProcedureId);
+	@ResolveField('procedure', () => Procedure, { nullable: true })
+	async resolveProcedure(
+		@Parent() booking: Booking,
+	): Promise<Procedure | null> {
+		return this.procedureService.getBookedProcedure(booking.bookingProcedureId);
 	}
 }

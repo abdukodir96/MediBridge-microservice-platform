@@ -37,6 +37,12 @@ const ProcedureSchema = new Schema(
 			type: [String],
 			default: [],
 		},
+		// Set when the clinic deletes the procedure. Kept, not removed: bookings
+		// still point at it (name, price) after it is gone from the listings.
+		procedureDeletedAt: {
+			type: Date,
+			default: null,
+		},
 		procedureClinicId: {
 			type: Schema.Types.ObjectId,
 			ref: 'Clinic',
