@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { BookingResolver } from './booking.resolver';
 import { BookingService } from './booking.service';
@@ -23,14 +24,20 @@ import { ProcedureModule } from '../procedure/procedure.module';
 		MemberModule,
 		ClinicModule,
 		ProcedureModule,
-		ClientsModule.register([
+		// Async, so PAYMENT_TCP_* values that come from a .env file are already
+		// loaded when they are read (this file is imported before ConfigModule)
+		ClientsModule.registerAsync([
 			{
 				name: 'PAYMENT_SERVICE',
-				transport: Transport.TCP,
-				options: {
-					host: process.env.PAYMENT_TCP_HOST || 'localhost',
-					port: Number(process.env.PAYMENT_TCP_PORT) || 3004,
-				},
+				imports: [ConfigModule],
+				inject: [ConfigService],
+				useFactory: (config: ConfigService) => ({
+					transport: Transport.TCP,
+					options: {
+						host: config.get<string>('PAYMENT_TCP_HOST') || 'localhost',
+						port: Number(config.get<string>('PAYMENT_TCP_PORT')) || 3004,
+					},
+				}),
 			},
 		]),
 	],

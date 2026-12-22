@@ -32,6 +32,12 @@ const CANCELLABLE_STATUSES = [
 	BookingStatus.PAID,
 ];
 
+// The part of the Payment service's answer Core needs
+interface PaymentInfo {
+	id: string;
+	status: 'PENDING' | 'HELD' | 'RELEASED' | 'REFUNDED';
+}
+
 @Injectable()
 export class BookingService {
 	constructor(
@@ -174,51 +180,136 @@ export class BookingService {
 			throw new ForbiddenException('Not allowed to cancel bookings');
 		}
 
-		// A PAID booking has money in escrow — refund it BEFORE flipping the
-		// booking to CANCELLED. If the refund succeeds but the update below
-		// fails, a retry re-cancels the same booking: refund is idempotent
-		// (already-REFUNDED replays as success), so the retry just needs to
-		// land the CANCELLED write. Doing it in the other order — CANCELLED
-		// first — would risk a cancelled booking whose money is stuck HELD,
-		// which leaves the patient out of pocket. We accept the failure mode
-		// that favors the patient.
+		if (!CANCELLABLE_STATUSES.includes(booking.bookingStatus)) {
+			throw new BadRequestException(
+				`Cannot cancel a booking with status ${booking.bookingStatus}`,
+			);
+		}
+
 		if (
 			booking.bookingStatus === BookingStatus.PAID &&
 			booking.bookingPaymentId
 		) {
-			try {
-				await firstValueFrom(
-					this.paymentClient
-						.send(
-							{ cmd: 'payment.refund' },
-							{ paymentId: booking.bookingPaymentId },
-						)
-						.pipe(timeout(5000)),
-				);
-			} catch (err) {
-				const error = err as { message?: string };
-				console.log('Error, cancelBooking → payment.refund:', error.message);
-				throw new BadRequestException(
-					'Payment service unavailable, cancellation aborted — please try again',
-				);
-			}
+			return await this.cancelPaidBooking(booking, booking.bookingPaymentId);
+		}
+		return await this.cancelUnpaidBooking(booking);
+	}
+
+	// A PAID booking has money in escrow — refund it BEFORE flipping the
+	// booking to CANCELLED. If the refund succeeds but the update below
+	// fails, a retry re-cancels the same booking: refund is idempotent
+	// (already-REFUNDED replays as success), so the retry just needs to
+	// land the CANCELLED write. Doing it in the other order — CANCELLED
+	// first — would risk a cancelled booking whose money is stuck HELD,
+	// which leaves the patient out of pocket. We accept the failure mode
+	// that favors the patient.
+	private async cancelPaidBooking(
+		booking: Booking,
+		paymentId: string,
+	): Promise<Booking> {
+		try {
+			await this.sendToPayment('payment.refund', { paymentId });
+		} catch (err) {
+			const error = err as { message?: string };
+			console.log('Error, cancelBooking → payment.refund:', error.message);
+			throw new BadRequestException(
+				'Payment service unavailable, cancellation aborted — please try again',
+			);
 		}
 
-		// STATE MACHINE: atomic conditional update — same race-safety reasoning
-		// as confirmBooking. Final states (CANCELLED, COMPLETED) can't be cancelled.
+		// COMPLETED is accepted here too: the clinic may have pressed "complete"
+		// while the refund was running. The money is already back with the
+		// patient, so CANCELLED is the only status that tells the truth.
 		const result = await this.bookingModel
 			.findOneAndUpdate(
-				{ _id: bookingId, bookingStatus: { $in: CANCELLABLE_STATUSES } },
+				{
+					_id: booking._id,
+					bookingPaymentId: paymentId,
+					bookingStatus: { $in: [BookingStatus.PAID, BookingStatus.COMPLETED] },
+				},
+				{ bookingStatus: BookingStatus.CANCELLED },
+				{ new: true },
+			)
+			.exec();
+		if (result) return result;
+
+		// Lost the race to a second cancel of the same booking — same outcome
+		const current = await this.bookingModel.findById(booking._id).exec();
+		if (current?.bookingStatus === BookingStatus.CANCELLED) return current;
+		throw new BadRequestException('Booking could not be cancelled');
+	}
+
+	// REQUESTED or CONFIRMED. The update matches the exact status that was
+	// read above: if the patient's payment landed in between, the booking is
+	// PAID by now and must go through the refund path, not be cancelled here
+	// with the money still held.
+	private async cancelUnpaidBooking(booking: Booking): Promise<Booking> {
+		const mayHaveCharge = booking.bookingStatus === BookingStatus.CONFIRMED;
+
+		// payBooking can time out AFTER the Payment service has stored the
+		// charge. Such a booking still says CONFIRMED, so look the charge up —
+		// and don't cancel at all while that can't be checked.
+		if (mayHaveCharge) await this.findPaymentByBooking(booking._id);
+
+		const result = await this.bookingModel
+			.findOneAndUpdate(
+				{ _id: booking._id, bookingStatus: booking.bookingStatus },
 				{ bookingStatus: BookingStatus.CANCELLED },
 				{ new: true },
 			)
 			.exec();
 		if (!result) {
 			throw new BadRequestException(
-				`Cannot cancel a booking with status ${booking.bookingStatus}`,
+				'Booking status has just changed, please try again',
 			);
 		}
+
+		// From here on the booking can't become PAID, so whatever charge exists
+		// now is final and has to go back.
+		if (mayHaveCharge) {
+			const payment = await this.findPaymentByBooking(booking._id);
+			if (payment?.status === 'HELD') await this.refundOrphan(payment.id);
+		}
 		return result;
+	}
+
+	// Core → Payment over TCP (bounded wait so an unreachable service fails
+	// fast and clearly, instead of hanging the mutation indefinitely)
+	private async sendToPayment<T>(cmd: string, payload: object): Promise<T> {
+		return await firstValueFrom(
+			this.paymentClient.send<T>({ cmd }, payload).pipe(timeout(5000)),
+		);
+	}
+
+	private async findPaymentByBooking(
+		bookingId: ObjectId,
+	): Promise<PaymentInfo | null> {
+		try {
+			return await this.sendToPayment<PaymentInfo | null>(
+				'payment.getByBooking',
+				{ bookingId: String(bookingId) },
+			);
+		} catch (err) {
+			const error = err as { message?: string };
+			console.log('Error, payment.getByBooking:', error.message);
+			throw new BadRequestException(
+				'Payment service unavailable, please try again',
+			);
+		}
+	}
+
+	// Gives back a charge whose booking is no longer payable. Best-effort: the
+	// booking is already closed, so a failure is logged for manual follow-up.
+	private async refundOrphan(paymentId: string): Promise<void> {
+		try {
+			await this.sendToPayment('payment.refund', { paymentId });
+		} catch (err) {
+			const error = err as { message?: string };
+			console.log(
+				`Error, refund of orphan payment ${paymentId} failed, needs manual refund:`,
+				error.message,
+			);
+		}
 	}
 
 	// PATIENT — pays a confirmed booking (CONFIRMED → PAID)
@@ -251,39 +342,36 @@ export class BookingService {
 		}
 
 		// The price is only ever set by confirmBooking's snapshot
-		if (booking.bookingAmount == null) {
+		if (!booking.bookingAmount || booking.bookingAmount <= 0) {
 			throw new BadRequestException('Booking has no confirmed amount');
 		}
 
-		// TCP → Payment service (bounded wait so an unreachable service fails
-		// fast and clearly, instead of hanging the mutation indefinitely)
-		let payment: { id: string };
+		let payment: PaymentInfo;
 		try {
-			payment = await firstValueFrom(
-				this.paymentClient
-					.send<{ id: string }>(
-						{ cmd: 'payment.create' },
-						{
-							bookingId: String(booking._id),
-							patientId: String(booking.bookingPatientId),
-							clinicId: String(booking.bookingClinicId),
-							amount: booking.bookingAmount,
-							currency: booking.bookingCurrency ?? 'USD',
-							// Deterministic, booking-scoped key — a retry of this
-							// same booking always reuses the same key, so the
-							// Payment service's idempotency check actually protects
-							// against double-charging on retry.
-							idempotencyKey: `booking-${String(booking._id)}`,
-						},
-					)
-					.pipe(timeout(5000)),
-			);
+			payment = await this.sendToPayment<PaymentInfo>('payment.create', {
+				bookingId: String(booking._id),
+				patientId: String(booking.bookingPatientId),
+				clinicId: String(booking.bookingClinicId),
+				amount: booking.bookingAmount,
+				currency: booking.bookingCurrency ?? 'USD',
+				// Deterministic, booking-scoped key — a retry of this
+				// same booking always reuses the same key, so the
+				// Payment service's idempotency check actually protects
+				// against double-charging on retry.
+				idempotencyKey: `booking-${String(booking._id)}`,
+			});
 		} catch (err) {
 			const error = err as { message?: string };
 			console.log('Error, payBooking → payment.create:', error.message);
 			throw new BadRequestException(
 				'Payment service unavailable, please try again',
 			);
+		}
+
+		// A replay returns the stored payment whatever its state — one that was
+		// already refunded holds no money and must not mark the booking PAID.
+		if (payment.status !== 'HELD') {
+			throw new BadRequestException('Booking is no longer payable');
 		}
 
 		// ATOMIC + IDEMPOTENT: CONFIRMED → PAID, same race-safety pattern as
@@ -310,6 +398,11 @@ export class BookingService {
 				String(current.bookingPaymentId) === String(payment.id)
 			) {
 				return current;
+			}
+			// Cancelled while the charge was being made: nobody else knows about
+			// this payment, so give the money back before reporting the failure.
+			if (current?.bookingStatus === BookingStatus.CANCELLED) {
+				await this.refundOrphan(payment.id);
 			}
 			throw new BadRequestException('Booking is no longer payable');
 		}
@@ -376,14 +469,9 @@ export class BookingService {
 
 		// TCP → Payment: release (idempotent — a retry is safe)
 		try {
-			await firstValueFrom(
-				this.paymentClient
-					.send(
-						{ cmd: 'payment.release' },
-						{ paymentId: booking.bookingPaymentId },
-					)
-					.pipe(timeout(5000)),
-			);
+			await this.sendToPayment('payment.release', {
+				paymentId: booking.bookingPaymentId,
+			});
 		} catch (err) {
 			const error = err as { message?: string };
 			console.log('Error, confirmCompletion → payment.release:', error.message);

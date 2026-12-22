@@ -36,6 +36,13 @@ export class CreatePaymentDto {
 	idempotencyKey: string;
 }
 
+// "payment for this booking" request
+export class PaymentByBookingDto {
+	@IsNotEmpty()
+	@IsString()
+	bookingId: string;
+}
+
 // release / refund requests
 export class PaymentActionDto {
 	@IsNotEmpty()

@@ -1,7 +1,11 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { PaymentService } from './payment.service';
-import { CreatePaymentDto, PaymentActionDto } from './dto/payment.dto';
+import {
+	CreatePaymentDto,
+	PaymentActionDto,
+	PaymentByBookingDto,
+} from './dto/payment.dto';
 
 @Controller()
 export class PaymentController {
@@ -32,7 +36,9 @@ export class PaymentController {
 	}
 
 	@MessagePattern({ cmd: 'payment.getByBooking' })
-	public async getPaymentByBooking(@Payload() dto: { bookingId: string }) {
+	// The DTO class matters: without it a missing bookingId reaches Prisma as
+	// undefined, which means "no filter" and returns someone else's payment.
+	public async getPaymentByBooking(@Payload() dto: PaymentByBookingDto) {
 		console.log('TCP: payment.getByBooking');
 		return await this.paymentService.getPaymentByBooking(dto.bookingId);
 	}
