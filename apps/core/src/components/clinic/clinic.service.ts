@@ -74,8 +74,12 @@ export class ClinicService {
 			});
 			return result;
 		} catch (err) {
-			const error = err as { message?: string };
+			const error = err as { message?: string; code?: number };
 			console.log('Error, createClinic:', error.message);
+			// Duplicate key: a simultaneous request created the clinic first
+			if (error.code === 11000) {
+				throw new BadRequestException('You already have a clinic registered');
+			}
 			throw new BadRequestException('Failed to create clinic');
 		}
 	}

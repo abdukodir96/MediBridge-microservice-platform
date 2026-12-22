@@ -13,22 +13,25 @@ import {
 } from 'class-validator';
 import { ClinicSpecialty, ClinicSort, ClinicStatus } from '../../enums/clinic.enum';
 import { MemberLang } from '../../enums/member.enum';
-import { IsCloudinaryUrl } from '../validators';
+import { IsCloudinaryUrl, Trim } from '../validators';
 
 // Create a clinic
 @InputType()
 export class ClinicInput {
+	@Trim()
 	@IsNotEmpty()
 	@Length(2, 100)
 	@Field(() => String)
 	clinicName: string;
 
+	@Trim()
 	@IsNotEmpty()
 	@MaxLength(300)
 	@Field(() => String)
 	clinicAddress: string;
 
 	@IsOptional()
+	@Trim()
 	@MaxLength(5000)
 	@Field(() => String, { nullable: true })
 	clinicDesc?: string;

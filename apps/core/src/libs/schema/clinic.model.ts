@@ -58,4 +58,15 @@ const ClinicSchema = new Schema(
 
 ClinicSchema.index({ clinicStatus: 1, clinicSpecialties: 1 });
 
+// A double-clicked "create" sends two requests that both pass createClinic's
+// "already has one?" check, so the database refuses the second one. PENDING
+// only: seed-fixtures.ts gives one owner many VERIFIED clinics.
+ClinicSchema.index(
+	{ clinicOwnerId: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { clinicStatus: ClinicStatus.PENDING },
+	},
+);
+
 export default ClinicSchema;
