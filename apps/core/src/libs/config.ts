@@ -40,3 +40,61 @@ export const getCorsOrigin = (): string[] | boolean => {
 		.filter(Boolean);
 	return allowed.length ? allowed : process.env.NODE_ENV !== 'production';
 };
+
+export interface MailSettings {
+	host: string;
+	port: number;
+	user?: string;
+	password?: string;
+	from: string;
+	siteUrl: string; // the web app's address, no trailing slash
+}
+
+const getSiteUrl = (): string | null => {
+	const production = process.env.NODE_ENV === 'production';
+	const value =
+		process.env.SITE_URL?.trim() || (production ? '' : 'http://localhost:4000');
+	if (!URL.canParse(value)) return null;
+	const { protocol } = new URL(value);
+	const allowed = production ? ['https:'] : ['https:', 'http:'];
+	return allowed.includes(protocol) ? value.replace(/\/+$/, '') : null;
+};
+
+// Everything needed to send mail, or the names of the settings that are
+// missing. Links in mail are built from SITE_URL and never from a request's
+// Host or Origin header: whoever asks for a reset controls those, and could
+// make the mail point at their own site.
+export const readMailSettings = ():
+	| { settings: MailSettings; missing: [] }
+	| { settings: null; missing: string[] } => {
+	const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM } =
+		process.env;
+	const siteUrl = getSiteUrl();
+	const missing = [
+		!SMTP_HOST && 'SMTP_HOST',
+		!MAIL_FROM && 'MAIL_FROM',
+		SMTP_USER && !SMTP_PASSWORD && 'SMTP_PASSWORD',
+		!siteUrl &&
+			(process.env.NODE_ENV === 'production'
+				? 'SITE_URL (an https:// address)'
+				: 'SITE_URL'),
+	].filter((name): name is string => Boolean(name));
+
+	if (missing.length || !SMTP_HOST || !MAIL_FROM || !siteUrl) {
+		return { settings: null, missing };
+	}
+	return {
+		settings: {
+			host: SMTP_HOST,
+			port: Number(SMTP_PORT) || 587,
+			user: SMTP_USER || undefined,
+			password: SMTP_PASSWORD || undefined,
+			from: MAIL_FROM,
+			siteUrl,
+		},
+		missing: [],
+	};
+};
+
+export const isMailConfigured = (): boolean =>
+	readMailSettings().settings !== null;
