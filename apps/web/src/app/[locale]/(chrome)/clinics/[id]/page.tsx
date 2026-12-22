@@ -3,8 +3,8 @@ import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ClinicBookingCard } from "@/components/clinic-booking-card";
-import { ClinicComments } from "@/components/clinic-comments";
 import { ClinicProfileStats } from "@/components/clinic-profile-stats";
+import { ClinicReviews } from "@/components/clinic-reviews";
 import { fetchClinicProfile, type ClinicProcedure, type ClinicProfile } from "@/lib/graphql/clinic-profile";
 import { langLabel, titleCaseEnum } from "@/lib/clinic-format";
 import { formatMoney } from "@/lib/money";
@@ -87,7 +87,7 @@ export default async function ClinicProfilePage({
 	]);
 	if (!profile) notFound();
 
-	const { clinic, procedures } = profile;
+	const { clinic, procedures, reviews } = profile;
 	const cheapest = [...procedures].sort((a, b) => a.procedurePriceMin - b.procedurePriceMin)[0];
 	const startingPrice = cheapest
 		? formatMoney(cheapest.procedurePriceMin, cheapest.procedureCurrency)
@@ -176,7 +176,7 @@ export default async function ClinicProfilePage({
 						</div>
 					</section>
 
-					<ClinicComments clinicSlug={id} clinicName={clinic.clinicName} />
+					<ClinicReviews clinicId={id} initialReviews={reviews.list} initialTotal={reviews.total} />
 				</div>
 
 				<div className="order-first lg:order-none">

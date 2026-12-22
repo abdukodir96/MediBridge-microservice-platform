@@ -136,6 +136,19 @@
     "reviewsTitle": "Patient reviews",
     "recoveryDays": "{days} days recovery",
     "fromPrice": "from ${min}–{max}",
+    "reviews": {
+      "note": "Every review is from a patient who completed a booking through MediBridge. After your own treatment, you can leave one in My Page.",
+      "empty": "No reviews yet",
+      "stars": "{rating} out of 5 stars",
+      "showMore": "Show more reviews",
+      "loading": "Loading...",
+      "loadFailed": "Couldn't load more reviews. Please try again.",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "deleteTitle": "Delete this review?",
+      "deleteText": "It disappears from the clinic page and no longer counts toward the rating.",
+      "deleteFailed": "Couldn't delete the review. Please try again."
+    },
     "bookingCard": {
       "startingFrom": "Starting from",
       "procedureLabel": "Procedure",

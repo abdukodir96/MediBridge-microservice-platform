@@ -136,6 +136,19 @@
     "reviewsTitle": "患者评价",
     "recoveryDays": "恢复期 {days} 天",
     "fromPrice": "${min}–{max} 起",
+    "reviews": {
+      "note": "所有评价均来自通过 MediBridge 完成预约的患者。治疗结束后，您可以在“My Page”中发表评价。",
+      "empty": "暂无评价",
+      "stars": "{rating} 星（满分 5 星）",
+      "showMore": "查看更多评价",
+      "loading": "加载中...",
+      "loadFailed": "无法加载更多评价，请重试。",
+      "delete": "删除",
+      "cancel": "取消",
+      "deleteTitle": "要删除这条评价吗？",
+      "deleteText": "评价将从诊所页面移除，且不再计入评分。",
+      "deleteFailed": "无法删除评价，请重试。"
+    },
     "bookingCard": {
       "startingFrom": "起价",
       "procedureLabel": "项目",

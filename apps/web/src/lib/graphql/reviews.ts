@@ -6,6 +6,7 @@ export type MemberCountry = "CHINA" | "JAPAN" | "USA" | "VIETNAM" | "THAILAND" |
 
 export interface ClinicReview {
 	_id: string;
+	reviewPatientId: string;
 	reviewRating: number;
 	reviewText: string;
 	createdAt: string;
@@ -15,6 +16,9 @@ export interface ClinicReview {
 		memberLang: MemberLang;
 	};
 }
+
+// On the public clinic page. Its first page is loaded in clinic-profile.ts.
+export const REVIEWS_PER_PAGE = 5;
 
 interface GetReviewsByClinicData {
 	getReviewsByClinic: { list: ClinicReview[]; total: number };
@@ -31,6 +35,7 @@ export const GET_REVIEWS_BY_CLINIC: TypedDocumentNode<GetReviewsByClinicData, Ge
 			total
 			list {
 				_id
+				reviewPatientId
 				reviewRating
 				reviewText
 				createdAt
@@ -64,5 +69,11 @@ export const CREATE_REVIEW: TypedDocumentNode<CreateReviewData, CreateReviewVars
 			reviewRating
 			reviewText
 		}
+	}
+`;
+
+export const DELETE_REVIEW: TypedDocumentNode<{ deleteReview: boolean }, { reviewId: string }> = gql`
+	mutation DeleteReview($reviewId: String!) {
+		deleteReview(reviewId: $reviewId)
 	}
 `;

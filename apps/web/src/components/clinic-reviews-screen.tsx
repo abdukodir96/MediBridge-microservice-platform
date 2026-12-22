@@ -5,47 +5,13 @@ import {
   DashboardSidebar,
 } from "@/components/dashboard-screen";
 import { Pagination } from "@/components/pagination";
+import { ReviewCard, StarRating } from "@/components/review-card";
 import { useProfileImage } from "@/components/use-profile-image";
 import { useClinic } from "@/context/clinic-context";
 import { useQuery } from "@apollo/client/react";
-import {
-  GET_REVIEWS_BY_CLINIC,
-  type ClinicReview,
-  type MemberCountry,
-} from "@/lib/graphql/reviews";
+import { GET_REVIEWS_BY_CLINIC } from "@/lib/graphql/reviews";
 
 const REVIEWS_PER_PAGE = 3;
-
-const countryFlags: Record<MemberCountry, string> = {
-  CHINA: "🇨🇳",
-  JAPAN: "🇯🇵",
-  USA: "🇺🇸",
-  VIETNAM: "🇻🇳",
-  THAILAND: "🇹🇭",
-  OTHER: "",
-};
-
-const avatarTones = [
-  "from-brand-gold to-amber-700",
-  "from-brand-teal-500 to-brand-teal-900",
-  "from-amber-700 to-brand-gold",
-  "from-brand-teal-700 to-brand-teal-900",
-  "from-brand-gold to-brand-teal-700",
-  "from-brand-teal-500 to-cyan-800",
-];
-
-function toneFor(id: string) {
-  const hash = id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return avatarTones[hash % avatarTones.length];
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 export function ClinicReviewsScreen({ requestedPage }: { requestedPage: number }) {
   const profileImage = useProfileImage();
@@ -70,7 +36,7 @@ export function ClinicReviewsScreen({ requestedPage }: { requestedPage: number }
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
-      <div className="grid min-h-[790px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-[790px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role="clinic"
           navigation={clinicNavigation}
@@ -145,59 +111,5 @@ export function ClinicReviewsScreen({ requestedPage }: { requestedPage: number }
         </section>
       </div>
     </main>
-  );
-}
-
-function ReviewCard({ review }: { review: ClinicReview }) {
-  const flag = review.patient.memberCountry ? countryFlags[review.patient.memberCountry] : "";
-
-  return (
-    <article className="min-h-[160px] rounded-2xl border border-brand-line bg-white p-4 transition duration-200 hover:border-brand-teal-500 hover:shadow-md sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br ${toneFor(review._id)} text-xs font-bold text-white`}
-          >
-            {review.patient.memberNick.slice(0, 2).toUpperCase()}
-          </span>
-          <div>
-            <h2 className="text-sm font-bold text-brand-ink">
-              {review.patient.memberNick} {flag}
-            </h2>
-            <p className="mt-0.5 text-xs text-brand-muted">{formatDate(review.createdAt)}</p>
-          </div>
-        </div>
-        <StarRating rating={review.reviewRating} compact />
-      </div>
-
-      {review.reviewText && (
-        <p className="mt-3 text-sm leading-6 text-brand-ink">{review.reviewText}</p>
-      )}
-    </article>
-  );
-}
-
-function StarRating({
-  rating,
-  compact = false,
-}: {
-  rating: number;
-  compact?: boolean;
-}) {
-  return (
-    <span
-      aria-label={`${rating} out of 5 stars`}
-      className={`inline-flex gap-0.5 ${compact ? "text-sm" : "mt-2 text-base"}`}
-    >
-      {Array.from({ length: 5 }, (_, index) => (
-        <span
-          key={index}
-          className={index < rating ? "text-brand-gold" : "text-brand-line"}
-          aria-hidden="true"
-        >
-          ★
-        </span>
-      ))}
-    </span>
   );
 }

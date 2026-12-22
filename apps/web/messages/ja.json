@@ -136,6 +136,19 @@
     "reviewsTitle": "患者レビュー",
     "recoveryDays": "回復期間 {days}日",
     "fromPrice": "${min}〜{max}",
+    "reviews": {
+      "note": "すべてのレビューは、MediBridgeで予約を完了した患者様によるものです。施術後は「My Page」からレビューを投稿できます。",
+      "empty": "レビューはまだありません",
+      "stars": "5つ星のうち{rating}",
+      "showMore": "レビューをもっと見る",
+      "loading": "読み込み中...",
+      "loadFailed": "レビューを読み込めませんでした。もう一度お試しください。",
+      "delete": "削除",
+      "cancel": "キャンセル",
+      "deleteTitle": "このレビューを削除しますか？",
+      "deleteText": "レビューはクリニックのページから削除され、評価にも反映されなくなります。",
+      "deleteFailed": "レビューを削除できませんでした。もう一度お試しください。"
+    },
     "bookingCard": {
       "startingFrom": "最低料金",
       "procedureLabel": "施術",

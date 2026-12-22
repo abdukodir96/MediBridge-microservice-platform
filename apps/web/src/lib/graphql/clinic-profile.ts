@@ -1,5 +1,6 @@
 import { GRAPHQL_URL } from "@/lib/graphql/endpoint";
 import type { ClinicSpecialty, MemberLang } from "@/lib/graphql/clinics";
+import { REVIEWS_PER_PAGE, type ClinicReview } from "@/lib/graphql/reviews";
 
 export interface ClinicProfile {
 	clinicOwnerId: string;
@@ -25,7 +26,7 @@ export interface ClinicProcedure {
 }
 
 const GET_CLINIC_PROFILE_QUERY = `
-	query GetClinicProfile($clinicId: String!, $locale: String) {
+	query GetClinicProfile($clinicId: String!, $locale: String, $reviews: ReviewsInquiry!) {
 		getClinic(clinicId: $clinicId, locale: $locale) {
 			clinicOwnerId
 			clinicName
@@ -50,6 +51,21 @@ const GET_CLINIC_PROFILE_QUERY = `
 				procedureDuration
 			}
 		}
+		getReviewsByClinic(clinicId: $clinicId, input: $reviews) {
+			total
+			list {
+				_id
+				reviewPatientId
+				reviewRating
+				reviewText
+				createdAt
+				patient {
+					memberNick
+					memberCountry
+					memberLang
+				}
+			}
+		}
 	}
 `;
 
@@ -63,16 +79,24 @@ const GET_CLINIC_PROFILE_QUERY = `
 export async function fetchClinicProfile(
 	clinicId: string,
 	locale?: string,
-): Promise<{ clinic: ClinicProfile; procedures: ClinicProcedure[] } | null> {
+): Promise<{
+	clinic: ClinicProfile;
+	procedures: ClinicProcedure[];
+	reviews: { list: ClinicReview[]; total: number };
+} | null> {
 	const res = await fetch(GRAPHQL_URL, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ query: GET_CLINIC_PROFILE_QUERY, variables: { clinicId, locale } }),
+		body: JSON.stringify({ query: GET_CLINIC_PROFILE_QUERY, variables: { clinicId, locale, reviews: { limit: REVIEWS_PER_PAGE } } }),
 		cache: "no-store",
 	});
 
 	const json = (await res.json()) as {
-		data: { getClinic: ClinicProfile; getProceduresByClinic: { list: ClinicProcedure[] } } | null;
+		data: {
+			getClinic: ClinicProfile;
+			getProceduresByClinic: { list: ClinicProcedure[] };
+			getReviewsByClinic: { list: ClinicReview[]; total: number };
+		} | null;
 	};
 
 	if (!json.data) return null;
@@ -80,5 +104,6 @@ export async function fetchClinicProfile(
 	return {
 		clinic: json.data.getClinic,
 		procedures: json.data.getProceduresByClinic.list,
+		reviews: json.data.getReviewsByClinic,
 	};
 }

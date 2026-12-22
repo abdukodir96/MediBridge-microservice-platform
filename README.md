@@ -230,6 +230,19 @@ status until an admin approves it in the review queue. Photos and license
 documents are optional and need the Cloudinary keys; an admin sees in the queue
 whether there are licenses and decides.
 
+## Reviews
+
+The clinic page shows the clinic's real reviews. A patient writes one in My
+Page, only for their own completed booking and once per booking (1,000
+characters at most). Its author or an admin can delete it on the clinic page
+(`deleteReview`); the rating is then counted again, and the booking is free for
+a new review. The clinic itself can't delete reviews.
+
+The rating and review count of the clinics from `seed:fixtures` are invented,
+so those pages can say "312 reviews" above an empty list.
+
+Tests (real MongoDB, own database): `cd apps/core && npm run test:e2e -- review`.
+
 ## License and medical documents
 
 Clinics add license documents while listing the clinic, or later on the same
