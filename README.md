@@ -73,6 +73,10 @@ docker compose exec core npx ts-node -r tsconfig-paths/register src/seed/seed-fi
 - `TRUST_PROXY_HOPS` — the number of proxies in front (nginx = 1). Left at 0
   behind a proxy, all visitors share one IP in the rate limits; set too high,
   clients can fake their IP.
+- `SMTP_*`, `MAIL_FROM`, `SITE_URL` — without them nobody can reset a password
+  or confirm an email. Turn click tracking off at the mail provider: it routes
+  the links in mails, which let their holder set a password, through its
+  servers.
 - `TCP_HOST` — `core` and `payment` listen for internal messages on loopback
   by default. Those messages carry no authentication (Payment's move money),
   so use `0.0.0.0` only inside a private network and never publish the ports.
@@ -110,6 +114,49 @@ Other rules the code relies on:
 - **Money moves only on the exact status that was read.** Cancelling and
   paying at the same moment can end in one of two states: paid and held, or
   cancelled and refunded.
+
+## Password reset and email confirmation
+
+Core sends the mails over plain SMTP (any provider, see `.env.example`), in the
+4 languages of the site. To try it without a provider, catch the mails locally
+and read them at http://localhost:8025:
+
+```bash
+docker run -p 1025:1025 -p 8025:8025 axllent/mailpit
+# apps/core/.env: SMTP_HOST=localhost SMTP_PORT=1025 MAIL_FROM=test@medibridge.example
+```
+
+**What an unconfirmed member can do.** Log in, browse, edit their profile and
+chat, but not request a booking or list a clinic (`EmailVerifiedGuard`). Two
+groups are never restricted: accounts older than this feature (they have no
+`memberEmailVerified` value), and everyone while mail is not configured.
+Changing the email address asks for confirmation again. To restrict more or
+less, add the guard to a resolver or remove it.
+
+The rules behind it:
+
+- **Links work once and expire** — after 30 minutes (reset) or 24 hours
+  (confirmation). Only the SHA-256 of a token is stored. Using a reset link
+  ends the member's other links.
+- **The token sits behind a `#` in the address**, which browsers send to no
+  server, so it reaches neither access logs nor the `Referer` header. The page
+  removes it from the address bar at once.
+- **The links are built from `SITE_URL`**, never from the request's headers.
+- **Asking for a reset answers the same, equally fast, for any address.** The
+  lookup and the mail happen after the answer. (Signing up still says when an
+  address is taken.)
+- **Limits**: 3 mails per address and 10 reset requests per IP in 30 minutes,
+  kept in MongoDB, on top of the 5 requests per minute per IP.
+- **A new password ends every login.** Tokens carry the member's
+  `memberTokenVersion`, which a reset raises. Open chat connections are checked
+  again every minute.
+- **Changing the email needs the current password.** Whoever controls the
+  address can reset the password, so a stolen login token must not be enough.
+- **Confirming takes a button press**, because mail programs open links by
+  themselves to scan them.
+
+Tests for these rules need a MongoDB on `localhost:27017` (they use and drop
+their own database) and send no mail: `cd apps/core && npm run test:e2e -- account`.
 
 ## Translation
 
@@ -241,7 +288,7 @@ need the Cloudinary keys.
 
 ### SEO / Internationalization — next concrete steps
 
-`/clinics/[id]`, `/clinics/new`, `/login`, `/signup`, and `/booking/new` are now translated
+`/clinics/[id]`, `/clinics/new`, `/login`, `/signup`, the password and email pages, and `/booking/new` are now translated
 (EN/ZH/KO/JA) alongside Landing and `/clinics`, using the same `useTranslations`
 /`getTranslations` pattern. Checkbox/filter identity vs. display-label
 separation, and cross-page navigation via `@/i18n/navigation` (not
@@ -250,7 +297,7 @@ carried over from `/clinics`.
 
 - **Not every string in these three pages has a translation yet** — only
   the keys the translation files actually define were wired (e.g. auth's
-  "Remember me"/"Forgot password?", booking's "Date of birth" label, and
+  "Remember me", booking's "Date of birth" label, and
   several `auth.signup.*` keys with no corresponding form field —
   `fullNameLabel`, `countryLabel`, `languageLabel` — stay English). Expected
   and deliberate: translating what exists, not inventing new form fields or
