@@ -4,6 +4,7 @@ import {
   SubscribeMessage,
   MessageBody,
   ConnectedSocket,
+  OnGatewayConnection,
   OnGatewayInit,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
@@ -27,6 +28,10 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MESSAGE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 20;
 
+// The handshake checks a login only once, but a connection can stay open for
+// days. Checked again this often, so a password reset also ends open chats.
+const LOGIN_CHECK_INTERVAL_MS = 60_000;
+
 // Payloads come straight from the client. Ids MUST be checked to be plain
 // strings before they reach a query: an object such as { $gte: "..." } would
 // be run by MongoDB as an operator and match other members' rooms/messages.
@@ -42,7 +47,7 @@ const isId = (value: unknown): value is string =>
   },
   maxHttpBufferSize: 16 * 1024, // a message is at most 2000 characters
 })
-export class ChatGateway implements OnGatewayInit {
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
 
@@ -66,6 +71,15 @@ export class ChatGateway implements OnGatewayInit {
         })
         .catch(() => next(new Error('Unauthorized')));
     });
+  }
+
+  handleConnection(client: AuthedSocket) {
+    const timer = setInterval(() => {
+      void this.chatService
+        .hasLoginEnded(client.handshake.auth?.token)
+        .then((ended) => ended && client.disconnect(true));
+    }, LOGIN_CHECK_INTERVAL_MS);
+    client.once('disconnect', () => clearInterval(timer));
   }
 
   private isSendingTooFast(memberId: string): boolean {

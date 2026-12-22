@@ -6,7 +6,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Document } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
@@ -69,6 +69,19 @@ export class ChatService {
         .send<CoreMember>({ cmd: 'member.authenticate' }, token)
         .pipe(timeout(5000)),
     );
+  }
+
+  // Whether the login of an open connection has ended since the handshake:
+  // password reset, account blocked, or the token expired. Core being
+  // unreachable is not an answer, so the connection stays open then.
+  public async hasLoginEnded(token: unknown): Promise<boolean> {
+    try {
+      await this.authenticate(token);
+      return false;
+    } catch (err) {
+      const { statusCode } = err as { statusCode?: number }; // set by Core
+      return statusCode === 401 || err instanceof JsonWebTokenError;
+    }
   }
 
   // Fetches a member from Core; null when Core doesn't know them or can't be

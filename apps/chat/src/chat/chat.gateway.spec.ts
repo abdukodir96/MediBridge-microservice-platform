@@ -1,3 +1,4 @@
+import { EventEmitter } from 'events';
 import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
 
@@ -11,6 +12,7 @@ describe('ChatGateway', () => {
     findOrCreateRoom: jest.fn(),
     saveMessage: jest.fn(),
     translateMessage: jest.fn(),
+    hasLoginEnded: jest.fn(),
   };
   const client = (memberType = 'PATIENT') =>
     ({ data: { memberId: ME, memberType }, join: jest.fn() }) as never;
@@ -68,5 +70,26 @@ describe('ChatGateway', () => {
       expect(await send()).toMatchObject({ status: 'sent' });
     }
     expect(await send()).toMatchObject({ status: 'error' });
+  });
+
+  it('closes an open connection once its login has ended', async () => {
+    jest.useFakeTimers();
+    const socket = Object.assign(new EventEmitter(), {
+      handshake: { auth: { token: 'token' } },
+      disconnect: jest.fn(),
+    });
+    gateway.handleConnection(socket as never);
+
+    service.hasLoginEnded.mockResolvedValue(false);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+
+    service.hasLoginEnded.mockResolvedValue(true);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(socket.disconnect).toHaveBeenCalledWith(true);
+
+    socket.emit('disconnect');
+    expect(jest.getTimerCount()).toBe(0);
+    jest.useRealTimers();
   });
 });
