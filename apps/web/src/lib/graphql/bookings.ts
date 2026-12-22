@@ -11,7 +11,7 @@ export interface MyBooking {
 	bookingAmount?: number;
 	bookingCurrency?: string;
 	clinic: { clinicName: string; clinicOwnerId: string };
-	procedure: { procedureName: string };
+	procedure: { procedureName: string } | null;
 }
 
 interface GetMyBookingsData {

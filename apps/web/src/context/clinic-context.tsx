@@ -22,4 +22,9 @@ export function useClinic(): ClinicContextValue {
 	return ctx;
 }
 
+// For components shared with pages outside that layout (the sidebar)
+export function useOptionalClinic(): ClinicContextValue | null {
+	return useContext(ClinicContext);
+}
+
 export const ClinicProvider = ClinicContext.Provider;

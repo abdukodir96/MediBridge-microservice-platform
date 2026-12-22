@@ -7,8 +7,10 @@ import { Link, useRouter } from "@/lib/plain-navigation";
 import Swal from "sweetalert2";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useProfileImage } from "@/components/use-profile-image";
-import { useClinicProfile } from "@/components/clinic-profile-store";
+import { useMemberNick } from "@/components/use-member-nick";
 import { GET_MY_BOOKINGS, type BookingStatus, type MyBooking } from "@/lib/graphql/bookings";
+import { REMOVED_PROCEDURE } from "@/lib/bookings/labels";
+import { formatMoney, formatTotals } from "@/lib/money";
 import {
   CANCEL_BOOKING,
   CONFIRM_BOOKING,
@@ -19,8 +21,9 @@ import {
 import type { MemberLang } from "@/lib/graphql/clinics";
 import { CONFIRM_COMPLETION } from "@/lib/graphql/payment";
 import { CREATE_REVIEW } from "@/lib/graphql/reviews";
-import { connectChatSocket, getMyMemberId } from "@/lib/chat/socket";
-import { useClinic } from "@/context/clinic-context";
+import { getMyMemberId } from "@/lib/chat/socket";
+import { chatRequest } from "@/lib/chat/request";
+import { useClinic, useOptionalClinic } from "@/context/clinic-context";
 import { computeClinicStats, computePatientStats } from "@/lib/bookings/stats";
 
 export type DashboardRole = "patient" | "clinic";
@@ -67,12 +70,6 @@ const statusTones: Record<BookingStatus, string> = {
   COMPLETED: "bg-stone-100 text-stone-600",
   CANCELLED: "bg-red-50 text-red-600",
 };
-
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
 function formatBookingDate(value: string) {
   return new Date(value).toLocaleDateString("en-US", {
@@ -121,6 +118,8 @@ export function DashboardScreen({ role }: { role: DashboardRole }) {
   const isPatient = role === "patient";
   const navigation = isPatient ? patientNavigation : clinicNavigation;
   const profileImage = useProfileImage();
+  const nick = useMemberNick();
+  const clinic = useOptionalClinic()?.clinic;
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
@@ -142,12 +141,12 @@ export function DashboardScreen({ role }: { role: DashboardRole }) {
           <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h1 className="font-serif text-[30px] font-semibold leading-tight text-brand-teal-900 sm:text-[36px]">
-                {isPatient ? "Welcome back, Wang 👋" : "Clinic overview"}
+                {isPatient ? `Welcome back${nick ? `, ${nick}` : ""} 👋` : "Clinic overview"}
               </h1>
               <p className="mt-1.5 text-sm text-brand-muted sm:text-base">
                 {isPatient
                   ? "Here’s what’s happening with your treatment journey."
-                  : "Seoul Line Clinic · Gangnam-gu, Seoul"}
+                  : clinic && `${clinic.clinicName} · ${clinic.clinicAddress}`}
               </p>
             </div>
             <Link
@@ -207,7 +206,7 @@ function PatientStatCards() {
     <StatCardsGrid
       stats={[
         { label: "Active bookings", value: String(stats.active), detail: "Requested + confirmed + paid" },
-        { label: "In escrow", value: money.format(stats.inEscrow), detail: "Protected treatment funds" },
+        { label: "In escrow", value: formatTotals(stats.inEscrow), detail: "Protected treatment funds" },
         { label: "Completed", value: String(stats.completed), detail: "Treatment completed" },
         { label: "Cancelled", value: String(stats.cancelled), detail: "No cancellations" },
       ]}
@@ -233,7 +232,7 @@ function ClinicStatCards() {
           accent: stats.newRequests > 0,
         },
         { label: "Active bookings", value: String(stats.activeBookings), detail: "Confirmed + paid" },
-        { label: "Earnings (escrow)", value: money.format(stats.earnings), detail: "Paid + completed" },
+        { label: "Earnings (escrow)", value: formatTotals(stats.earnings), detail: "Paid + completed" },
         {
           label: "Rating",
           value: clinic.clinicRating.toFixed(1),
@@ -257,14 +256,15 @@ export function DashboardSidebar({
   profileImage: string;
   activeLabel: string;
   identityActive?: boolean;
-  // Real clinic name (from useClinic()), passed by screens that have it.
-  // Falls back to the mock clinic-profile store where a caller hasn't been
-  // wired to real data yet.
+  // Clinic name, for screens that already have it. Falls back to the clinic
+  // dashboard layout's context.
   identityName?: string;
 }) {
   const isPatient = role === "patient";
-  const { profile: clinicProfile } = useClinicProfile();
-  const clinicIdentityName = (identityName ?? clinicProfile.name).replace(/\s+Clinic$/i, "");
+  const nick = useMemberNick();
+  const contextClinic = useOptionalClinic()?.clinic;
+  const clinicIdentityName = (identityName ?? contextClinic?.clinicName ?? "").replace(/\s+Clinic$/i, "");
+  const displayName = (isPatient ? nick : clinicIdentityName) || "My profile";
 
   return (
     <aside className="flex border-b border-brand-line bg-[#fdfcf9] lg:min-h-full lg:flex-col lg:border-b-0 lg:border-r">
@@ -296,17 +296,17 @@ export function DashboardSidebar({
         >
           <Image
             src={profileImage}
-            alt={isPatient ? "Wang Lei" : clinicIdentityName}
+            alt={displayName}
             width={44}
             height={44}
             className="h-11 w-11 rounded-full border border-brand-line object-cover"
           />
           <div>
             <p className="text-sm font-bold text-brand-ink">
-              {isPatient ? "Wang Lei" : clinicIdentityName}
+              {displayName}
             </p>
             <p className="mt-0.5 text-xs text-brand-muted">
-              {isPatient ? "Patient · 🇨🇳" : "Clinic · Top Rated"}
+              {isPatient ? "Patient" : "Clinic"}
             </p>
           </div>
         </Link>
@@ -332,31 +332,24 @@ function PatientBookings() {
 
   const bookings = data?.getMyBookings.list ?? [];
 
-  const handleMessageClinic = (booking: MyBooking) => {
+  const handleMessageClinic = async (booking: MyBooking) => {
     setOpeningChatFor(booking._id);
-    const socket = connectChatSocket();
-    socket.emit(
-      "openRoom",
-      {
-        patientId: getMyMemberId(),
-        clinicOwnerId: booking.clinic.clinicOwnerId,
-        bookingId: booking._id,
-      },
-      (res: { status: string; roomId?: string; message?: string }) => {
-        socket.disconnect(); // one-off connection — the Messages page opens its own
-        setOpeningChatFor(null);
-        if (res.status === "roomOpened" && res.roomId) {
-          router.push(`/dashboard/messages?room=${res.roomId}`);
-        } else {
-          Swal.fire({
-            icon: "error",
-            title: "Couldn't open chat",
-            text: res.message ?? "Please try again.",
-            confirmButtonColor: "#125453",
-          });
-        }
-      },
-    );
+    const res = await chatRequest("openRoom", {
+      patientId: getMyMemberId(),
+      clinicOwnerId: booking.clinic.clinicOwnerId,
+      bookingId: booking._id,
+    });
+    setOpeningChatFor(null);
+    if (res.status === "roomOpened" && res.roomId) {
+      router.push(`/dashboard/messages?room=${res.roomId}`);
+      return;
+    }
+    await Swal.fire({
+      icon: "error",
+      title: "Couldn't open chat",
+      text: res.message ?? "Please try again.",
+      confirmButtonColor: "#125453",
+    });
   };
 
   const handleSubmitReview = async (bookingId: string, rating: number, text: string) => {
@@ -459,7 +452,7 @@ function PatientBookings() {
                   <div className="min-w-0">
                     <p className="font-bold text-brand-ink">{booking.clinic.clinicName}</p>
                     <p className="mt-1 truncate text-sm text-brand-muted">
-                      {booking.procedure.procedureName} ·{" "}
+                      {booking.procedure?.procedureName ?? REMOVED_PROCEDURE} ·{" "}
                       {booking.bookingStatus === "REQUESTED"
                         ? `prefers ${formatBookingDate(booking.bookingPreferredDate)}`
                         : formatBookingDate(booking.bookingConfirmedDate ?? booking.bookingPreferredDate)}
@@ -473,7 +466,7 @@ function PatientBookings() {
                     {statusLabels[booking.bookingStatus]}
                   </span>
                   {booking.bookingAmount != null && (
-                    <p className="mt-2 font-bold text-brand-teal-900">{money.format(booking.bookingAmount)}</p>
+                    <p className="mt-2 font-bold text-brand-teal-900">{formatMoney(booking.bookingAmount, booking.bookingCurrency)}</p>
                   )}
                   <button
                     type="button"
@@ -621,7 +614,7 @@ function ClinicRequests() {
     const result = await Swal.fire({
       icon: "question",
       title: "Accept this booking?",
-      text: `${money.format(booking.procedure.procedurePriceMin)} will be locked as the confirmed procedure price.`,
+      text: `${formatMoney(booking.procedure?.procedurePriceMin ?? 0, booking.procedure?.procedureCurrency)} will be locked as the confirmed procedure price.`,
       showCancelButton: true,
       confirmButtonColor: "#125453",
       cancelButtonColor: "#64748b",
@@ -719,7 +712,7 @@ function ClinicRequests() {
                       🧑 Patient · {request.patient.memberNick} {flag}
                     </p>
                     <p className="mt-1 truncate text-sm text-brand-muted">
-                      {request.procedure.procedureName} · prefers{" "}
+                      {request.procedure?.procedureName ?? REMOVED_PROCEDURE} · prefers{" "}
                       {formatBookingDate(request.bookingPreferredDate)}
                       {lang ? ` · ${lang}` : ""}
                     </p>

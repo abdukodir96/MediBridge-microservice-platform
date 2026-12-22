@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/lib/plain-navigation";
 import { useProfileImage } from "@/components/use-profile-image";
+import { useMemberNick } from "@/components/use-member-nick";
 import { ChatPanel } from "@/components/chat-panel";
 import { useChatMessages } from "@/lib/chat/useChatMessages";
 
@@ -51,6 +52,7 @@ function PatientChat() {
 }
 
 function PatientMessagesSidebar({ profileImage }: { profileImage: string }) {
+  const nick = useMemberNick();
   return (
     <aside className="flex border-b border-brand-line bg-[#fdfcf9] lg:min-h-full lg:flex-col lg:border-b-0 lg:border-r">
       <nav className="flex min-w-0 flex-1 gap-2 overflow-x-auto p-4 lg:block lg:space-y-2 lg:p-5">
@@ -79,14 +81,14 @@ function PatientMessagesSidebar({ profileImage }: { profileImage: string }) {
         <Link href="/dashboard/profile" className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-brand-teal-100">
           <Image
             src={profileImage}
-            alt="Wang Lei"
+            alt={nick}
             width={44}
             height={44}
             className="h-11 w-11 rounded-full border border-brand-line object-cover"
           />
           <div>
-            <p className="text-sm font-bold text-brand-ink">Wang Lei</p>
-            <p className="mt-0.5 text-xs text-brand-muted">Patient · 🇨🇳</p>
+            <p className="text-sm font-bold text-brand-ink">{nick || "My profile"}</p>
+            <p className="mt-0.5 text-xs text-brand-muted">Patient</p>
           </div>
         </Link>
       </div>

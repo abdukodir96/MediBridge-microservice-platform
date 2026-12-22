@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useRouter as usePlainRouter } from "@/lib/plain-navigation";
 import Swal from "sweetalert2";
-import { connectChatSocket, getMyMemberId } from "@/lib/chat/socket";
+import { getMyMemberId } from "@/lib/chat/socket";
+import { chatRequest } from "@/lib/chat/request";
+import { isPastOrToday } from "@/lib/booking-date";
 
 const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
@@ -33,10 +35,10 @@ export function ClinicBookingCard({
   const plainRouter = usePlainRouter(); // out-of-scope target: /dashboard/messages
   const [procedureId, setProcedureId] = useState(procedures[0]?._id ?? "");
   const [startingChat, setStartingChat] = useState(false);
-  const [date, setDate] = useState("2026-08-12");
+  const [date, setDate] = useState("");
   const [procedureOpen, setProcedureOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date(2026, 7, 1));
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date());
   const procedureRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
@@ -80,25 +82,18 @@ export function ClinicBookingCard({
   const startChat = async () => {
     if (!(await requireLogin())) return;
     setStartingChat(true);
-    const socket = connectChatSocket();
-    socket.emit(
-      "openRoom",
-      { patientId: getMyMemberId(), clinicOwnerId },
-      (res: { status: string; roomId?: string; message?: string }) => {
-        socket.disconnect(); // one-off connection — the Messages page opens its own
-        setStartingChat(false);
-        if (res.status === "roomOpened" && res.roomId) {
-          plainRouter.push(`/dashboard/messages?room=${res.roomId}`);
-        } else {
-          Swal.fire({
-            icon: "error",
-            title: "Couldn't open chat",
-            text: res.message ?? "Please try again.",
-            confirmButtonColor: "#125453",
-          });
-        }
-      },
-    );
+    const res = await chatRequest("openRoom", { patientId: getMyMemberId(), clinicOwnerId });
+    setStartingChat(false);
+    if (res.status === "roomOpened" && res.roomId) {
+      plainRouter.push(`/dashboard/messages?room=${res.roomId}`);
+      return;
+    }
+    await Swal.fire({
+      icon: "error",
+      title: "Couldn't open chat",
+      text: res.message ?? "Please try again.",
+      confirmButtonColor: "#125453",
+    });
   };
 
   return (
@@ -192,10 +187,12 @@ export function ClinicBookingCard({
               if (!day) return <span key={`empty-${index}`} />;
               const isoDate = toIsoDate(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
               const selected = isoDate === date;
+              const past = isPastOrToday(isoDate);
               return (
                 <button
                   key={isoDate}
                   type="button"
+                  disabled={past}
                   onClick={() => {
                     setDate(isoDate);
                     setCalendarOpen(false);
@@ -203,7 +200,9 @@ export function ClinicBookingCard({
                   className={`flex aspect-square items-center justify-center rounded-full text-xs font-semibold transition ${
                     selected
                       ? "bg-brand-teal-700 text-white"
-                      : "text-brand-ink hover:bg-brand-teal-100 hover:text-brand-teal-700"
+                      : past
+                        ? "cursor-not-allowed text-brand-muted/40"
+                        : "text-brand-ink hover:bg-brand-teal-100 hover:text-brand-teal-700"
                   }`}
                 >
                   {day}
@@ -251,6 +250,7 @@ export function ClinicBookingCard({
 }
 
 function formatDisplayDate(value: string) {
+  if (!value) return "Select a date";
   const [year, month, day] = value.split("-");
   return `${month}/${day}/${year}`;
 }

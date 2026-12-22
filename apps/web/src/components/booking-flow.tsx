@@ -9,6 +9,7 @@ import Image from "next/image";
 import Swal from "sweetalert2";
 import { useMutation } from "@apollo/client/react";
 import { CREATE_BOOKING } from "@/lib/graphql/bookings";
+import { isPastOrToday } from "@/lib/booking-date";
 
 const countries = ["Uzbekistan", "South Korea", "China", "Japan", "United States", "Other"];
 const languages = ["English", "中文 (Chinese)", "日本語 (Japanese)", "한국어 (Korean)", "O‘zbek tili"];
@@ -47,6 +48,18 @@ const initialForm: FormState = {
   clinicNote: "",
 };
 
+// The booking has one free-text field for the clinic. Allergies must reach the
+// clinic with it: the form asks for them and shows them on the review step.
+function buildBookingNote(form: FormState): string {
+  return [
+    form.allergies.trim() && `Allergies / conditions: ${form.allergies.trim()}`,
+    form.flexibility && `Date flexibility: ${form.flexibility}`,
+    form.clinicNote.trim() && `Note: ${form.clinicNote.trim()}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export function BookingFlow() {
   const t = useTranslations("booking");
   const router = useRouter(); // in-scope targets only: /login
@@ -60,7 +73,7 @@ export function BookingFlow() {
   const [preferredDate, setPreferredDate] = useState(searchParams.get("date") || "");
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(initialForm);
-  const [documentName, setDocumentName] = useState("blood_test_2026.pdf");
+  const [documentName, setDocumentName] = useState("");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [createBooking, { loading: submitting, error: submitError }] = useMutation(CREATE_BOOKING);
 
@@ -140,7 +153,7 @@ export function BookingFlow() {
             bookingClinicId: clinicId,
             bookingProcedureId: procedureId,
             bookingPreferredDate: preferredDate,
-            bookingNote: form.clinicNote || undefined,
+            bookingNote: buildBookingNote(form) || undefined,
           },
         },
       });
@@ -160,7 +173,7 @@ export function BookingFlow() {
     if (step === 1) {
       const missingFields = [
         !procedureName.trim() && "procedure",
-        !preferredDate && "preferred date",
+        (!preferredDate || isPastOrToday(preferredDate)) && "preferred date (from tomorrow on)",
         !form.flexibility && "date flexibility",
         !form.email.trim() && "email address",
         !form.phone.trim() && "phone number",
@@ -253,7 +266,7 @@ export function BookingFlow() {
 
                 <div className="mt-6 border-t border-brand-line pt-6">
                   <BookingField label={t("details.noteLabel")}>
-                    <textarea value={form.clinicNote} onChange={(event) => updateForm("clinicNote", event.target.value)} placeholder={t("details.notePlaceholder")} rows={3} className={`${inputClass} resize-none`} />
+                    <textarea maxLength={1000} value={form.clinicNote} onChange={(event) => updateForm("clinicNote", event.target.value)} placeholder={t("details.notePlaceholder")} rows={3} className={`${inputClass} resize-none`} />
                   </BookingField>
                 </div>
               </FormCard>
@@ -272,7 +285,7 @@ export function BookingFlow() {
               </FormCard>
 
               <FormCard title="🩺 Medical history & documents">
-                <BookingField label={t("medicalInfo.allergiesLabel")}><textarea value={form.allergies} onChange={(event) => updateForm("allergies", event.target.value)} placeholder={t("medicalInfo.allergiesPlaceholder")} rows={3} className={`${inputClass} resize-y`} /></BookingField>
+                <BookingField label={t("medicalInfo.allergiesLabel")}><textarea maxLength={700} value={form.allergies} onChange={(event) => updateForm("allergies", event.target.value)} placeholder={t("medicalInfo.allergiesPlaceholder")} rows={3} className={`${inputClass} resize-y`} /></BookingField>
                 <div className="mt-4"><BookingField label={t("medicalInfo.documentsLabel")}>
                   <label onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-brand-line px-5 py-8 text-center text-sm text-brand-muted transition hover:border-brand-teal-500 hover:bg-brand-cream/60">
                     <span className="text-3xl">📄</span><span className="mt-2 font-semibold">Drop lab reports or previous records here</span><small className="mt-1">PDF, JPG · max 10MB</small>

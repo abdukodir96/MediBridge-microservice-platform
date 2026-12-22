@@ -8,13 +8,9 @@ import {
 } from "@/components/dashboard-screen";
 import { useProfileImage } from "@/components/use-profile-image";
 import { GET_MY_BOOKINGS } from "@/lib/graphql/bookings";
+import { REMOVED_PROCEDURE } from "@/lib/bookings/labels";
+import { formatMoney } from "@/lib/money";
 import { PAY_BOOKING } from "@/lib/graphql/payment";
-
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
 export function PayBookingScreen({ bookingId }: { bookingId: string }) {
   const profileImage = useProfileImage();
@@ -99,15 +95,15 @@ export function PayBookingScreen({ bookingId }: { bookingId: string }) {
 
               <div className="mt-7 rounded-2xl border border-brand-line p-5 sm:p-7">
                 <div className="flex items-center justify-between text-sm text-brand-muted">
-                  <span>{booking.procedure.procedureName}</span>
+                  <span>{booking.procedure?.procedureName ?? REMOVED_PROCEDURE}</span>
                   <span>
-                    {money.format(booking.bookingAmount ?? 0)} <span aria-hidden="true">🔒</span>
+                    {formatMoney(booking.bookingAmount ?? 0, booking.bookingCurrency)} <span aria-hidden="true">🔒</span>
                   </span>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-brand-line pt-4">
                   <strong className="text-brand-ink">Pay now</strong>
                   <strong className="font-serif text-2xl text-brand-teal-900">
-                    {money.format(booking.bookingAmount ?? 0)}
+                    {formatMoney(booking.bookingAmount ?? 0, booking.bookingCurrency)}
                   </strong>
                 </div>
               </div>
@@ -122,7 +118,7 @@ export function PayBookingScreen({ bookingId }: { bookingId: string }) {
                 disabled={paying}
                 className="mt-7 min-h-14 w-full cursor-pointer rounded-xl bg-brand-teal-700 px-6 text-base font-bold text-white transition hover:bg-brand-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {paying ? "Processing..." : `🔒 Pay ${money.format(booking.bookingAmount ?? 0)} securely`}
+                {paying ? "Processing..." : `🔒 Pay ${formatMoney(booking.bookingAmount ?? 0, booking.bookingCurrency)} securely`}
               </button>
             </div>
           )}

@@ -21,7 +21,8 @@ export interface ClinicBooking {
 	procedure: {
 		procedureName: string;
 		procedurePriceMin: number;
-	};
+		procedureCurrency: string;
+	} | null;
 }
 
 interface GetClinicBookingsData {
@@ -51,6 +52,7 @@ export const GET_CLINIC_BOOKINGS: TypedDocumentNode<GetClinicBookingsData, GetCl
 				procedure {
 					procedureName
 					procedurePriceMin
+					procedureCurrency
 				}
 			}
 		}

@@ -237,7 +237,7 @@ function ProcedureForm({
     const input = {
       procedureName: name,
       procedureCategory: category,
-      procedureDesc: description || undefined,
+      procedureDesc: description, // "" clears it
       procedurePriceMin: priceMinValue,
       procedurePriceMax: priceMaxValue,
       procedureCurrency: currency,

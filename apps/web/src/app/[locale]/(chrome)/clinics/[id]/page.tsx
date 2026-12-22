@@ -7,6 +7,8 @@ import { ClinicComments } from "@/components/clinic-comments";
 import { ClinicProfileStats } from "@/components/clinic-profile-stats";
 import { fetchClinicProfile, type ClinicProcedure, type ClinicProfile } from "@/lib/graphql/clinic-profile";
 import { langLabel, titleCaseEnum } from "@/lib/clinic-format";
+import { formatMoney } from "@/lib/money";
+import { isUploadedImage } from "@/lib/uploaded-image";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:4000";
 
@@ -86,8 +88,9 @@ export default async function ClinicProfilePage({
 	if (!profile) notFound();
 
 	const { clinic, procedures } = profile;
-	const startingPrice = procedures.length
-		? `$${Math.min(...procedures.map((p) => p.procedurePriceMin)).toLocaleString()}`
+	const cheapest = [...procedures].sort((a, b) => a.procedurePriceMin - b.procedurePriceMin)[0];
+	const startingPrice = cheapest
+		? formatMoney(cheapest.procedurePriceMin, cheapest.procedureCurrency)
 		: "Contact clinic";
 	const tags = [
 		...clinic.clinicSpecialties.map(titleCaseEnum),
@@ -96,8 +99,9 @@ export default async function ClinicProfilePage({
 
 	// clinicImages is [] until a clinic uploads real photos — fall back to the
 	// generic placeholder rather than showing a broken/empty hero.
-	const coverImage = clinic.clinicImages[0] || "/doctor/doctor.jpg";
-	const galleryImages = clinic.clinicImages.slice(1, 4);
+	const images = clinic.clinicImages.filter(isUploadedImage);
+	const coverImage = images[0] || "/doctor/doctor.jpg";
+	const galleryImages = images.slice(1, 4);
 
 	return (
 		<div className="flex min-h-screen flex-col bg-white">
@@ -115,9 +119,9 @@ export default async function ClinicProfilePage({
 								<Image src={image} alt="" fill sizes="72px" className="object-cover" />
 							</div>
 						))}
-						{clinic.clinicImages.length > 4 && (
+						{images.length > 4 && (
 							<div className="flex h-14 w-18 items-center justify-center rounded-lg border border-white/60 bg-brand-teal-900/55 text-xs font-bold text-white">
-								+{clinic.clinicImages.length - 4}
+								+{images.length - 4}
 							</div>
 						)}
 					</div>

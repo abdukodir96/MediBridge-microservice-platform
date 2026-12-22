@@ -18,6 +18,8 @@ import {
   type ClinicBooking,
   type MemberCountry,
 } from "@/lib/graphql/clinic-bookings";
+import { REMOVED_PROCEDURE } from "@/lib/bookings/labels";
+import { formatMoney } from "@/lib/money";
 import type { MemberLang } from "@/lib/graphql/clinics";
 
 type BookingFilter = "ALL" | BookingStatus;
@@ -54,12 +56,6 @@ const langLabels: Record<MemberLang, string> = {
   JA: "日本語",
   KO: "한국어",
 };
-
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
 function initialsFor(nick: string) {
   const parts = nick.trim().split(/\s+/);
@@ -141,7 +137,7 @@ export function ClinicBookingRequestsScreen() {
     const result = await Swal.fire({
       icon: "question",
       title: "Accept this booking?",
-      text: `${money.format(booking.procedure.procedurePriceMin)} will be locked as the confirmed procedure price.`,
+      text: `${formatMoney(booking.procedure?.procedurePriceMin ?? 0, booking.procedure?.procedureCurrency)} will be locked as the confirmed procedure price.`,
       showCancelButton: true,
       confirmButtonColor: "#125453",
       cancelButtonColor: "#64748b",
@@ -342,12 +338,31 @@ function BookingRequestCard({
               🧑 Patient · {booking.patient.memberNick} {flag}
             </p>
             <p className="mt-1 text-sm text-brand-muted">
-              {booking.procedure.procedureName} · {scheduleText(booking)}
+              {booking.procedure?.procedureName ?? REMOVED_PROCEDURE} · {scheduleText(booking)}
               {lang ? ` · ${lang}` : ""}
             </p>
           </div>
         </div>
-        <StatusPill status={booking.bookingStatus} />
+        <div className="flex shrink-0 items-center gap-2">
+          {booking.bookingNote && (
+            <button
+              type="button"
+              onClick={() =>
+                void Swal.fire({
+                  // titleText/text, not title/html: patient input must stay plain text
+                  titleText: `Note from ${booking.patient.memberNick}`,
+                  text: booking.bookingNote,
+                  customClass: { htmlContainer: "whitespace-pre-line" },
+                  confirmButtonColor: "#125453",
+                })
+              }
+              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
+            >
+              📝 Patient note
+            </button>
+          )}
+          <StatusPill status={booking.bookingStatus} />
+        </div>
       </div>
 
       {booking.bookingStatus === "REQUESTED" && (
@@ -356,7 +371,7 @@ function BookingRequestCard({
             <span>Price to be locked in when accepted</span>
             <div className="flex flex-wrap items-center gap-2">
               <strong className="font-serif text-lg text-brand-teal-900">
-                {money.format(booking.procedure.procedurePriceMin)}
+                {formatMoney(booking.procedure?.procedurePriceMin ?? 0, booking.procedure?.procedureCurrency)}
               </strong>
               <span className="rounded-md bg-brand-teal-100 px-2 py-1 text-[10px] font-bold text-brand-teal-700">
                 AUTO · PROCEDURE MINIMUM
@@ -389,7 +404,7 @@ function BookingRequestCard({
           <p className="text-sm text-brand-muted">
             Locked price{" "}
             <strong className="text-brand-ink">
-              {money.format(booking.bookingAmount ?? 0)} 🔒
+              {formatMoney(booking.bookingAmount ?? 0, booking.bookingCurrency)} 🔒
             </strong>
           </p>
           <p className="mt-3 text-sm italic text-brand-muted">
@@ -401,7 +416,7 @@ function BookingRequestCard({
       {booking.bookingStatus === "PAID" && (
         <div className="mt-4 border-t border-brand-line pt-4">
           <p className="text-sm text-brand-muted">
-            Paid <strong className="text-brand-ink">{money.format(booking.bookingAmount ?? 0)}</strong>
+            Paid <strong className="text-brand-ink">{formatMoney(booking.bookingAmount ?? 0, booking.bookingCurrency)}</strong>
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button

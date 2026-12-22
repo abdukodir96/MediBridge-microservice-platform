@@ -262,7 +262,7 @@ function ClinicProfileForm({ clinic }: { clinic: Clinic }) {
           input: {
             clinicName: name,
             clinicAddress: address,
-            clinicDesc: description || undefined,
+            clinicDesc: description, // "" clears it
             clinicSpecialties: specialties,
             clinicLangs: langs,
             clinicImages: gallery.map((item) => item.url as string),

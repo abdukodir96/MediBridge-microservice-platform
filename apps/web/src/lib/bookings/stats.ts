@@ -1,9 +1,14 @@
 import type { BookingStatus, MyBooking } from "@/lib/graphql/bookings";
 import type { ClinicBooking } from "@/lib/graphql/clinic-bookings";
+import type { MoneyTotals } from "@/lib/money";
+
+function addTo(totals: MoneyTotals, amount: number, currency = "USD") {
+	totals[currency] = (totals[currency] ?? 0) + amount;
+}
 
 export interface PatientBookingStats {
 	active: number;
-	inEscrow: number;
+	inEscrow: MoneyTotals;
 	completed: number;
 	cancelled: number;
 }
@@ -15,20 +20,20 @@ export function computePatientStats(bookings: MyBooking[]): PatientBookingStats 
 		(acc, booking) => {
 			if (ACTIVE_STATUSES.includes(booking.bookingStatus)) acc.active++;
 			if (booking.bookingStatus === "PAID" && booking.bookingAmount) {
-				acc.inEscrow += booking.bookingAmount;
+				addTo(acc.inEscrow, booking.bookingAmount, booking.bookingCurrency);
 			}
 			if (booking.bookingStatus === "COMPLETED") acc.completed++;
 			if (booking.bookingStatus === "CANCELLED") acc.cancelled++;
 			return acc;
 		},
-		{ active: 0, inEscrow: 0, completed: 0, cancelled: 0 },
+		{ active: 0, inEscrow: {}, completed: 0, cancelled: 0 },
 	);
 }
 
 export interface ClinicBookingStats {
 	newRequests: number;
 	activeBookings: number;
-	earnings: number;
+	earnings: MoneyTotals;
 }
 
 const CLINIC_ACTIVE_STATUSES: BookingStatus[] = ["CONFIRMED", "PAID"];
@@ -40,10 +45,10 @@ export function computeClinicStats(bookings: ClinicBooking[]): ClinicBookingStat
 			if (booking.bookingStatus === "REQUESTED") acc.newRequests++;
 			if (CLINIC_ACTIVE_STATUSES.includes(booking.bookingStatus)) acc.activeBookings++;
 			if (CLINIC_EARNING_STATUSES.includes(booking.bookingStatus) && booking.bookingAmount) {
-				acc.earnings += booking.bookingAmount;
+				addTo(acc.earnings, booking.bookingAmount, booking.bookingCurrency);
 			}
 			return acc;
 		},
-		{ newRequests: 0, activeBookings: 0, earnings: 0 },
+		{ newRequests: 0, activeBookings: 0, earnings: {} },
 	);
 }

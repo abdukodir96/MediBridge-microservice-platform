@@ -44,6 +44,7 @@ export function useChatMessages(preselectedRoomId?: string | null) {
 
 		socket.on("connect", () => {
 			setConnected(true);
+			setError(null);
 			socket.emit(
 				"getMyRooms",
 				{},
@@ -59,6 +60,15 @@ export function useChatMessages(preselectedRoomId?: string | null) {
 		});
 
 		socket.on("disconnect", () => setConnected(false));
+
+		socket.on("connect_error", (err) => {
+			setConnected(false);
+			setError(
+				err.message === "Unauthorized"
+					? "Your session has expired. Please log in again."
+					: "The chat server is unavailable.",
+			);
+		});
 
 		socket.on("newMessage", (message: ChatMessage) => {
 			if (message.messageRoomId !== activeRoomIdRef.current) return;
