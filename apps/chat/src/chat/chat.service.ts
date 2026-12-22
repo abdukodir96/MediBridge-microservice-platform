@@ -1,13 +1,16 @@
 import {
   Inject,
   Injectable,
+  BadRequestException,
   ForbiddenException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Document } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, timeout, catchError, of } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 export type RoomKind = 'PATIENT_CLINIC' | 'ADMIN_CLINIC';
 
@@ -27,7 +30,12 @@ export interface ChatRoomDoc extends Document {
 // admin-authored message is always translated as if written in English.
 const ADMIN_LANG = 'EN';
 
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+interface CoreMember {
+  _id: string;
+  memberType: string;
+  memberStatus?: string;
+  memberLang?: string;
+}
 
 export interface MessageDoc extends Document {
   messageRoomId: string;
@@ -44,29 +52,47 @@ export class ChatService {
     @InjectModel('ChatRoom') private readonly roomModel: Model<ChatRoomDoc>,
     @InjectModel('Message') private readonly messageModel: Model<MessageDoc>,
     @Inject('CORE_SERVICE') private readonly coreClient: ClientProxy,
+    private readonly jwtService: JwtService,
   ) {}
 
-  // Fetches a member's memberLang from Core, fail-open: if Core is
-  // unreachable or the call errors, returns null rather than blocking room
-  // creation — the room just won't get translation for that side (the same
-  // "best-effort, never blocks the main flow" rule as message translation).
-  private async getMemberLang(memberId: string): Promise<string | null> {
+  // Checks a handshake token. The signature is checked locally first (cheap
+  // rejection of garbage), then Core confirms that the account still exists
+  // and is ACTIVE and returns its current role — a blocked member's 30-day
+  // token must not keep working here. Fails closed if Core is unreachable.
+  public async authenticate(token: unknown): Promise<CoreMember> {
+    if (typeof token !== 'string' || !token) {
+      throw new UnauthorizedException('No token provided');
+    }
+    await this.jwtService.verifyAsync(token);
+    return await firstValueFrom(
+      this.coreClient
+        .send<CoreMember>({ cmd: 'member.authenticate' }, token)
+        .pipe(timeout(5000)),
+    );
+  }
+
+  // Fetches a member from Core; null when Core doesn't know them or can't be
+  // reached.
+  private async getMember(memberId: string): Promise<CoreMember | null> {
     try {
-      const member = await firstValueFrom(
+      return await firstValueFrom(
         this.coreClient
-          .send<{ memberLang?: string }>(
-            { cmd: 'member.getMyProfile' },
-            memberId,
-          )
-          .pipe(
-            timeout(5000),
-            catchError(() => of(null)),
-          ),
+          .send<CoreMember>({ cmd: 'member.getMyProfile' }, memberId)
+          .pipe(timeout(5000)),
       );
-      return member?.memberLang ?? null;
     } catch {
       return null;
     }
+  }
+
+  // A room can only be opened with a real, active clinic account — otherwise
+  // any member id (another patient, for example) could be messaged.
+  private async getClinicOwner(memberId: string): Promise<CoreMember> {
+    const owner = await this.getMember(memberId);
+    if (owner?.memberType !== 'CLINIC' || owner.memberStatus !== 'ACTIVE') {
+      throw new BadRequestException('This clinic is not available for chat');
+    }
+    return owner;
   }
 
   // Find or create a PATIENT_CLINIC room (upsert — race-safe: unique index +
@@ -87,9 +113,9 @@ export class ChatService {
       .exec();
     if (existing) return existing;
 
-    const [patientLang, clinicOwnerLang] = await Promise.all([
-      this.getMemberLang(patientId),
-      this.getMemberLang(clinicOwnerId),
+    const [patient, clinicOwner] = await Promise.all([
+      this.getMember(patientId),
+      this.getClinicOwner(clinicOwnerId),
     ]);
 
     return await this.roomModel
@@ -105,8 +131,8 @@ export class ChatService {
             roomClinicOwnerId: clinicOwnerId,
             roomKind: 'PATIENT_CLINIC',
             roomBookingId: bookingId ?? null,
-            roomPatientLang: patientLang,
-            roomClinicOwnerLang: clinicOwnerLang,
+            roomPatientLang: patient?.memberLang ?? null,
+            roomClinicOwnerLang: clinicOwner.memberLang ?? null,
           },
         },
         { upsert: true, new: true },
@@ -124,7 +150,7 @@ export class ChatService {
       .exec();
     if (existing) return existing;
 
-    const clinicOwnerLang = await this.getMemberLang(clinicOwnerId);
+    const clinicOwner = await this.getClinicOwner(clinicOwnerId);
 
     return await this.roomModel
       .findOneAndUpdate(
@@ -134,7 +160,7 @@ export class ChatService {
             roomClinicOwnerId: clinicOwnerId,
             roomAdminId: adminId, // history only — see assertRoomAccess
             roomKind: 'ADMIN_CLINIC',
-            roomClinicOwnerLang: clinicOwnerLang,
+            roomClinicOwnerLang: clinicOwner.memberLang ?? null,
           },
         },
         { upsert: true, new: true },
@@ -232,7 +258,8 @@ export class ChatService {
     if (!resolved) return null;
 
     try {
-      const res = await fetch(`${AI_SERVICE_URL}/translate`, {
+      const aiUrl = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+      const res = await fetch(`${aiUrl}/translate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

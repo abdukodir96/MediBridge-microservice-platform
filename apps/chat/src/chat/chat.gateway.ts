@@ -4,48 +4,87 @@ import {
   SubscribeMessage,
   MessageBody,
   ConnectedSocket,
-  OnGatewayConnection,
+  OnGatewayInit,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { JwtService } from '@nestjs/jwt';
+import { isValidObjectId } from 'mongoose';
 import { ChatService } from './chat.service';
+import { isAllowedOrigin } from '../libs/config';
 
 // socket.io's 4th generic param types `socket.data` — this is the identity
-// handleConnection attaches after verifying the JWT, read by every handler
-// below instead of re-verifying per message.
+// the handshake middleware attaches after checking the token, read by every
+// handler below instead of re-verifying per message.
 interface AuthedSocketData {
   memberId: string;
   memberType: string;
 }
 type AuthedSocket = Socket<any, any, any, AuthedSocketData>;
 
+const MAX_MESSAGE_LENGTH = 2000;
+
+// Per-member send limit. Every message is stored and may trigger a paid AI
+// translation call, so an unlimited loop costs both disk and money.
+const MESSAGE_WINDOW_MS = 10_000;
+const MAX_MESSAGES_PER_WINDOW = 20;
+
+// Payloads come straight from the client. Ids MUST be checked to be plain
+// strings before they reach a query: an object such as { $gte: "..." } would
+// be run by MongoDB as an operator and match other members' rooms/messages.
+const isId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length === 24 && isValidObjectId(value);
+
 @WebSocketGateway({
-  cors: { origin: '*' }, // dev only; use an explicit origin in production
+  cors: {
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => callback(null, isAllowedOrigin(origin)),
+  },
+  maxHttpBufferSize: 16 * 1024, // a message is at most 2000 characters
 })
-export class ChatGateway implements OnGatewayConnection {
+export class ChatGateway implements OnGatewayInit {
   @WebSocketServer()
   server!: Server;
 
-  constructor(
-    private readonly jwtService: JwtService,
-    private readonly chatService: ChatService,
-  ) {}
+  private readonly sendWindows = new Map<
+    string,
+    { startedAt: number; count: number }
+  >();
 
-  // HANDSHAKE AUTH: the token is verified once, at connect time
-  async handleConnection(client: AuthedSocket) {
-    try {
-      const token = client.handshake.auth?.token as string;
-      if (!token) throw new Error('No token');
+  constructor(private readonly chatService: ChatService) {}
 
-      const payload = await this.jwtService.verifyAsync(token);
-      // Attach the member's identity to the socket
-      client.data.memberId = String(payload._id);
-      client.data.memberType = payload.memberType;
-      console.log(`WS connected: ${client.data.memberId}`);
-    } catch {
-      console.log('WS auth failed, disconnecting');
-      client.disconnect(); // invalid token — connection refused
+  // HANDSHAKE AUTH: runs before the connection is accepted, so no message
+  // handler can ever run for a socket that is not authenticated yet.
+  afterInit(server: Server) {
+    server.use((client: AuthedSocket, next) => {
+      this.chatService
+        .authenticate(client.handshake.auth?.token)
+        .then((member) => {
+          client.data.memberId = String(member._id);
+          client.data.memberType = member.memberType;
+          next();
+        })
+        .catch(() => next(new Error('Unauthorized')));
+    });
+  }
+
+  private isSendingTooFast(memberId: string): boolean {
+    const now = Date.now();
+    const current = this.sendWindows.get(memberId);
+    if (!current || now - current.startedAt > MESSAGE_WINDOW_MS) {
+      // Drop finished windows so the map can't grow forever
+      if (this.sendWindows.size > 1000) {
+        for (const [id, window] of this.sendWindows) {
+          if (now - window.startedAt > MESSAGE_WINDOW_MS) {
+            this.sendWindows.delete(id);
+          }
+        }
+      }
+      this.sendWindows.set(memberId, { startedAt: now, count: 1 });
+      return false;
     }
+    current.count++;
+    return current.count > MAX_MESSAGES_PER_WINDOW;
   }
 
   // Join a room (a socket.io room — used for real-time delivery)
@@ -54,6 +93,10 @@ export class ChatGateway implements OnGatewayConnection {
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() data: { roomId: string },
   ) {
+    if (!isId(data?.roomId)) {
+      return { status: 'error', message: 'Invalid room id' };
+    }
+
     // ACCESS: is this member part of the room? ChatService throws
     // NotFound/Forbidden (HTTP exceptions) — those aren't WsException, so
     // NestJS's default WS filter would turn them into "Internal server
@@ -85,8 +128,21 @@ export class ChatGateway implements OnGatewayConnection {
     @ConnectedSocket() client: AuthedSocket,
     @MessageBody() data: { roomId: string; text: string },
   ) {
-    if (!data.text?.trim() || data.text.length > 2000) {
+    if (!isId(data?.roomId)) {
+      return { status: 'error', message: 'Invalid room id' };
+    }
+    if (
+      typeof data.text !== 'string' ||
+      !data.text.trim() ||
+      data.text.length > MAX_MESSAGE_LENGTH
+    ) {
       return { status: 'error', message: 'Invalid message text' };
+    }
+    if (this.isSendingTooFast(client.data.memberId)) {
+      return {
+        status: 'error',
+        message: 'You are sending messages too fast, please slow down',
+      };
     }
 
     let room: Awaited<ReturnType<ChatService['assertRoomAccess']>>;
@@ -137,18 +193,31 @@ export class ChatGateway implements OnGatewayConnection {
     @MessageBody()
     data: { patientId: string; clinicOwnerId: string; bookingId?: string },
   ) {
-    // Can only open a room the caller is actually part of
-    const me = client.data.memberId;
-    if (me !== data.patientId && me !== data.clinicOwnerId) {
-      return { status: 'error', message: 'You must be a participant' };
+    if (
+      !isId(data?.patientId) ||
+      !isId(data.clinicOwnerId) ||
+      (data.bookingId != null && !isId(data.bookingId))
+    ) {
+      return { status: 'error', message: 'Invalid room participants' };
+    }
+    // Only the patient side can start a conversation, and only as themselves
+    if (
+      client.data.memberType !== 'PATIENT' ||
+      client.data.memberId !== data.patientId
+    ) {
+      return { status: 'error', message: 'Only patients can open this chat' };
     }
 
-    const room = await this.chatService.findOrCreateRoom(
-      data.patientId,
-      data.clinicOwnerId,
-      data.bookingId,
-    );
-    return { status: 'roomOpened', roomId: String(room._id) };
+    try {
+      const room = await this.chatService.findOrCreateRoom(
+        data.patientId,
+        data.clinicOwnerId,
+        data.bookingId,
+      );
+      return { status: 'roomOpened', roomId: String(room._id) };
+    } catch (err) {
+      return { status: 'error', message: (err as Error).message };
+    }
   }
 
   // Open/find the admin-support room for a clinic (ADMIN only)
@@ -160,11 +229,18 @@ export class ChatGateway implements OnGatewayConnection {
     if (client.data.memberType !== 'ADMIN') {
       return { status: 'error', message: 'Only admins can open support rooms' };
     }
-    const room = await this.chatService.findOrCreateAdminRoom(
-      client.data.memberId,
-      data.clinicOwnerId,
-    );
-    return { status: 'roomOpened', roomId: String(room._id) };
+    if (!isId(data?.clinicOwnerId)) {
+      return { status: 'error', message: 'Invalid clinic owner id' };
+    }
+    try {
+      const room = await this.chatService.findOrCreateAdminRoom(
+        client.data.memberId,
+        data.clinicOwnerId,
+      );
+      return { status: 'roomOpened', roomId: String(room._id) };
+    } catch (err) {
+      return { status: 'error', message: (err as Error).message };
+    }
   }
 
   // A member's room list (as patient, clinic owner, or admin)
