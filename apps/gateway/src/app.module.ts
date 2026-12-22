@@ -8,6 +8,7 @@ import { MemberResolver } from './member/member.resolver';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { GatewayAuthGuard } from './auth/gateway-auth.guard';
 import { GqlThrottlerGuard } from './auth/gql-throttler.guard';
+import { formatGraphqlError } from './libs/graphql-error';
 
 @Module({
 	imports: [
@@ -24,6 +25,7 @@ import { GqlThrottlerGuard } from './auth/gql-throttler.guard';
 			introspection: process.env.NODE_ENV !== 'production',
 			autoSchemaFile: true,
 			context: ({ req }) => ({ req }),
+			formatError: formatGraphqlError,
 		}),
 
 		// TCP client — talks to Core

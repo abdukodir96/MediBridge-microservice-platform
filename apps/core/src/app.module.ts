@@ -13,6 +13,7 @@ import { BookingModule } from './components/booking/booking.module';
 import { ReviewModule } from './components/review/review.module';
 import { UploadModule } from './components/upload/upload.module';
 import { GqlThrottlerGuard } from './libs/auth/guards/gql-throttler.guard';
+import { formatGraphqlError } from './libs/graphql-error';
 
 @Module({
 	imports: [
@@ -38,6 +39,7 @@ import { GqlThrottlerGuard } from './libs/auth/guards/gql-throttler.guard';
 			introspection: process.env.NODE_ENV !== 'production', // schema is hidden in prod
 			autoSchemaFile: true, // schema is generated automatically (code-first)
 			context: ({ req }) => ({ req }), // needed for auth guard
+			formatError: formatGraphqlError,
 		}),
 		MemberModule,
 		ClinicModule,

@@ -60,6 +60,11 @@ const CLINICS: ClinicFixture[] = [
 const roundTo50 = (value: number): number => Math.round(value / 50) * 50;
 
 async function seedFixtures() {
+	// The passwords below are public (they are in this file)
+	if (process.env.NODE_ENV === 'production') {
+		throw new Error('Refusing to seed fixture accounts in production');
+	}
+
 	if (process.env.NODE_ENV === 'production') {
 		throw new Error(
 			'seed:fixtures must not be run in production (creates test accounts with known passwords)',

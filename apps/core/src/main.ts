@@ -4,6 +4,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { getCorsOrigin } from './libs/config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -24,7 +25,7 @@ async function bootstrap() {
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
   );
   app.enableCors({
-    origin: true, // dev: any origin; lock down to a real domain in production
+    origin: getCorsOrigin(),
     credentials: true,
   });
 
@@ -37,7 +38,10 @@ async function bootstrap() {
     {
       transport: Transport.TCP,
       options: {
-        host: '0.0.0.0',
+        // These messages carry no authentication — whoever can reach the port
+        // is trusted. Loopback only by default; set TCP_HOST=0.0.0.0 only
+        // inside a private network (docker-compose does).
+        host: process.env.TCP_HOST || '127.0.0.1',
         port: Number(process.env.TCP_PORT) || 3002,
       },
     },

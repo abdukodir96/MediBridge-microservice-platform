@@ -13,7 +13,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: medibridge
-      POSTGRES_PASSWORD: medibridge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medibridge}
       POSTGRES_DB: medibridge
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -29,12 +29,21 @@ services:
       mongo:
         condition: service_healthy
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3001
       TCP_PORT: 3002
+      TCP_HOST: 0.0.0.0 # compose network only, the port is not published
       PAYMENT_TCP_HOST: payment
       PAYMENT_TCP_PORT: 3004
       MONGO_URI: mongodb://mongo:27017/medibridge
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      AI_SERVICE_URL: http://ai:8000
+      HCAPTCHA_SECRET: ${HCAPTCHA_SECRET:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
     ports:
       - "3001:3001"
 
@@ -43,7 +52,10 @@ services:
     depends_on:
       - core
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
       CORE_TCP_HOST: core
       CORE_TCP_PORT: 3002
     ports:
@@ -55,12 +67,12 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://medibridge:medibridge@postgres:5432/medibridge?schema=public
+      DATABASE_URL: postgresql://medibridge:${POSTGRES_PASSWORD:-medibridge}@postgres:5432/medibridge?schema=public
       PORT: 3003
       TCP_PORT: 3004
+      TCP_HOST: 0.0.0.0 # compose network only, the port is not published
     command: sh -c "npx prisma migrate deploy && node dist/main"
-    ports:
-      - "3003:3003"
+    # No published ports: only core talks to it, over TCP
 
   chat:
     build: ./apps/chat
@@ -72,9 +84,11 @@ services:
       ai:
         condition: service_started
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3005
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       MONGO_URI: mongodb://mongo:27017/medibridge-chat
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       CORE_TCP_HOST: core
       CORE_TCP_PORT: 3002
       AI_SERVICE_URL: http://ai:8000
@@ -85,9 +99,10 @@ services:
     build: ./apps/ai
     environment:
       PORT: 8000
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    # Loopback only: it has no login, and every call spends the Gemini quota
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
 volumes:
   mongo_data:

@@ -12,7 +12,11 @@ async function bootstrap() {
 		{
 			transport: Transport.TCP,
 			options: {
-				host: '0.0.0.0',
+				// These messages move money and carry no authentication — whoever
+				// can reach the port is trusted. Loopback only by default; set
+				// TCP_HOST=0.0.0.0 only inside a private network
+				// (docker-compose does).
+				host: process.env.TCP_HOST || '127.0.0.1',
 				port: Number(process.env.TCP_PORT) || 3004,
 			},
 		},
