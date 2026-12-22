@@ -1,6 +1,7 @@
 import { gql } from "@apollo/client";
 import type { TypedDocumentNode } from "@apollo/client";
 import type { MemberLang } from "@/lib/graphql/clinics";
+import { PRIVATE_FILE_FIELDS, type PrivateFile } from "@/lib/graphql/files";
 
 export type BookingStatus = "REQUESTED" | "CONFIRMED" | "PAID" | "COMPLETED" | "CANCELLED";
 export type MemberCountry = "CHINA" | "JAPAN" | "USA" | "VIETNAM" | "THAILAND" | "OTHER";
@@ -23,6 +24,7 @@ export interface ClinicBooking {
 		procedurePriceMin: number;
 		procedureCurrency: string;
 	} | null;
+	documents: PrivateFile[]; // empty once the booking is cancelled
 }
 
 interface GetClinicBookingsData {
@@ -54,9 +56,13 @@ export const GET_CLINIC_BOOKINGS: TypedDocumentNode<GetClinicBookingsData, GetCl
 					procedurePriceMin
 					procedureCurrency
 				}
+				documents {
+					...PrivateFileFields
+				}
 			}
 		}
 	}
+	${PRIVATE_FILE_FIELDS}
 `;
 
 interface BookingActionData {

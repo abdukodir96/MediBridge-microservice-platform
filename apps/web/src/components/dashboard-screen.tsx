@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import { Suspense, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/lib/plain-navigation";
 import Swal from "sweetalert2";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { FilesDialog } from "@/components/files-dialog";
 import { useProfileImage } from "@/components/use-profile-image";
 import { useMemberNick } from "@/components/use-member-nick";
 import { GET_MY_BOOKINGS, type BookingStatus, type MyBooking } from "@/lib/graphql/bookings";
 import { REMOVED_PROCEDURE } from "@/lib/bookings/labels";
+import { deletePrivateFile } from "@/lib/files";
 import { formatMoney, formatTotals } from "@/lib/money";
 import {
   CANCEL_BOOKING,
@@ -324,6 +327,8 @@ function PatientBookings() {
   const [createReview, { loading: submittingReview }] = useMutation(CREATE_REVIEW);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [openingChatFor, setOpeningChatFor] = useState<string | null>(null);
+  const tDialog = useTranslations("files.dialog");
+  const [documentsOfId, setDocumentsOfId] = useState<string | null>(null);
   // Session-local: bookings we know are "done" reviewing (submitted just now,
   // or the backend told us on attempt that one already exists) — there's no
   // getMyReviews query to check this ahead of time, so we only learn it by
@@ -331,6 +336,7 @@ function PatientBookings() {
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
 
   const bookings = data?.getMyBookings.list ?? [];
+  const documentsOf = bookings.find((booking) => booking._id === documentsOfId);
 
   const handleMessageClinic = async (booking: MyBooking) => {
     setOpeningChatFor(booking._id);
@@ -457,6 +463,15 @@ function PatientBookings() {
                         ? `prefers ${formatBookingDate(booking.bookingPreferredDate)}`
                         : formatBookingDate(booking.bookingConfirmedDate ?? booking.bookingPreferredDate)}
                     </p>
+                    {booking.documents.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDocumentsOfId(booking._id)}
+                        className="mt-1 cursor-pointer text-xs font-bold text-brand-teal-700 hover:underline"
+                      >
+                        📎 Documents ({booking.documents.length})
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-4 sm:block sm:text-right">
@@ -518,6 +533,16 @@ function PatientBookings() {
             </article>
           ))}
         </div>
+      )}
+
+      {documentsOf && (
+        <FilesDialog
+          title={tDialog("mineTitle")}
+          text={tDialog("mineText", { clinic: documentsOf.clinic.clinicName })}
+          files={documentsOf.documents}
+          onRemove={deletePrivateFile}
+          onClose={() => setDocumentsOfId(null)}
+        />
       )}
     </section>
   );

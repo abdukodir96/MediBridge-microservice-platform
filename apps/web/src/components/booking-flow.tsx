@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, DragEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -8,8 +8,12 @@ import { useRouter as usePlainRouter } from "@/lib/plain-navigation";
 import Image from "next/image";
 import Swal from "sweetalert2";
 import { useMutation } from "@apollo/client/react";
+import { FileError } from "@/components/file-list";
+import { FilePicker } from "@/components/file-picker";
+import { useFileUpload } from "@/components/use-file-upload";
 import { CREATE_BOOKING } from "@/lib/graphql/bookings";
 import { errorCode } from "@/lib/graphql/errors";
+import type { PrivateFile } from "@/lib/graphql/files";
 import { isPastOrToday } from "@/lib/booking-date";
 
 const countries = ["Uzbekistan", "South Korea", "China", "Japan", "United States", "Other"];
@@ -34,7 +38,7 @@ type BookingDraft = {
   procedureName?: string;
   preferredDate?: string;
   form?: Partial<FormState>;
-  documentName?: string;
+  documents?: PrivateFile[]; // already uploaded
 };
 
 const initialForm: FormState = {
@@ -64,6 +68,7 @@ function buildBookingNote(form: FormState): string {
 export function BookingFlow() {
   const t = useTranslations("booking");
   const tAuth = useTranslations("auth");
+  const tDocuments = useTranslations("files.medical");
   const router = useRouter(); // in-scope targets only: /login
   const plainRouter = usePlainRouter(); // out-of-scope target: /dashboard/patient
   const searchParams = useSearchParams();
@@ -75,7 +80,9 @@ export function BookingFlow() {
   const [preferredDate, setPreferredDate] = useState(searchParams.get("date") || "");
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(initialForm);
-  const [documentName, setDocumentName] = useState("");
+  const upload = useFileUpload("MEDICAL_DOCUMENT");
+  const { files: documents, setFiles: setDocuments } = upload;
+  const uploadingDocuments = upload.uploading.length > 0;
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [createBooking, { loading: submitting, error: submitError }] = useMutation(CREATE_BOOKING);
 
@@ -105,20 +112,20 @@ export function BookingFlow() {
         if (typeof draft.procedureName === "string") setProcedureName(draft.procedureName);
         if (typeof draft.preferredDate === "string") setPreferredDate(draft.preferredDate);
         if (draft.form) setForm((current) => ({ ...current, ...draft.form }));
-        if (typeof draft.documentName === "string") setDocumentName(draft.documentName);
+        if (Array.isArray(draft.documents)) setDocuments(draft.documents);
         if (typeof draft.step === "number" && draft.step >= 1 && draft.step <= 3) setStep(draft.step);
       }
       setDraftLoaded(true);
     });
 
     return () => window.cancelAnimationFrame(restoreFrame);
-  }, [draftKey]);
+  }, [draftKey, setDocuments]);
 
   useEffect(() => {
     if (!draftLoaded) return;
-    const draft: BookingDraft = { step, procedureName, preferredDate, form, documentName };
+    const draft: BookingDraft = { step, procedureName, preferredDate, form, documents };
     sessionStorage.setItem(draftKey, JSON.stringify(draft));
-  }, [documentName, draftKey, draftLoaded, form, preferredDate, procedureName, step]);
+  }, [documents, draftKey, draftLoaded, form, preferredDate, procedureName, step]);
 
   const updateForm = <Key extends keyof FormState>(key: Key, value: FormState[Key]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -156,6 +163,7 @@ export function BookingFlow() {
             bookingProcedureId: procedureId,
             bookingPreferredDate: preferredDate,
             bookingNote: buildBookingNote(form) || undefined,
+            bookingDocumentIds: documents.map((file) => file._id),
           },
         },
       });
@@ -165,9 +173,16 @@ export function BookingFlow() {
       // must still be there when they retry.
       sessionStorage.removeItem(draftKey);
       plainRouter.push("/dashboard/patient?submitted=true");
-    } catch {
+    } catch (error) {
       // error is exposed via the mutation's `error` state and rendered
       // near the submit button; draft stays intact for a retry.
+      if (errorCode(error) === "FILE_UNAVAILABLE") {
+        // Removed from the server after a day without submitting. The server
+        // doesn't say which, so all of them have to be added again.
+        setDocuments([]);
+        upload.setError("gone");
+        setStep(2);
+      }
     }
   };
 
@@ -205,20 +220,6 @@ export function BookingFlow() {
     }
     setStep((current) => Math.min(3, current + 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const selectDocument = async (file?: File) => {
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      await Swal.fire({ icon: "error", title: "File is too large", text: "Maximum file size is 10MB.", confirmButtonColor: "#125453" });
-      return;
-    }
-    setDocumentName(file.name);
-  };
-
-  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    void selectDocument(event.dataTransfer.files[0]);
   };
 
   return (
@@ -288,13 +289,11 @@ export function BookingFlow() {
 
               <FormCard title="🩺 Medical history & documents">
                 <BookingField label={t("medicalInfo.allergiesLabel")}><textarea maxLength={700} value={form.allergies} onChange={(event) => updateForm("allergies", event.target.value)} placeholder={t("medicalInfo.allergiesPlaceholder")} rows={3} className={`${inputClass} resize-y`} /></BookingField>
-                <div className="mt-4"><BookingField label={t("medicalInfo.documentsLabel")}>
-                  <label onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-brand-line px-5 py-8 text-center text-sm text-brand-muted transition hover:border-brand-teal-500 hover:bg-brand-cream/60">
-                    <span className="text-3xl">📄</span><span className="mt-2 font-semibold">Drop lab reports or previous records here</span><small className="mt-1">PDF, JPG · max 10MB</small>
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(event: ChangeEvent<HTMLInputElement>) => void selectDocument(event.target.files?.[0])} />
-                  </label>
-                  {documentName && <div className="mt-3 flex items-center gap-2 rounded-lg bg-brand-teal-100 px-4 py-3 text-sm font-semibold text-brand-teal-900">📎 <span className="truncate">{documentName}</span><button type="button" onClick={() => setDocumentName("")} className="ml-auto text-brand-muted hover:text-brand-ink" aria-label="Remove document">✕</button></div>}
-                </BookingField></div>
+                <div className="mt-4">
+                  <p className="mb-2 text-xs font-semibold text-brand-muted">{t("medicalInfo.documentsLabel")}</p>
+                  <FilePicker upload={upload} prompt={tDocuments("prompt")} />
+                  <p className="mt-3 text-xs leading-5 text-brand-muted">🔒 {tDocuments("privacy")}</p>
+                </div>
               </FormCard>
             </StepSection>
           )}
@@ -319,7 +318,7 @@ export function BookingFlow() {
               <div className="mt-5">
                 <ReviewCard title={t("review.medicalSectionTitle")} onEdit={() => setStep(2)}>
                   <ReviewItem label="Allergies / conditions" value={form.allergies || "None reported"} />
-                  <ReviewItem label="Documents" value={documentName ? <span className="inline-flex rounded-full bg-brand-teal-100 px-3 py-1.5 text-xs font-semibold text-brand-teal-700">📎 {documentName}</span> : "No documents uploaded"} />
+                  <ReviewItem label="Documents" value={documents.length > 0 ? <ul className="space-y-1.5">{documents.map((file) => <li key={file._id} className="break-all rounded-xl bg-brand-teal-100 px-3 py-1.5 text-xs font-semibold text-brand-teal-700">📎 {file.fileName}</li>)}</ul> : uploadingDocuments ? tDocuments("uploading") : "No documents uploaded"} />
                   <ReviewItem label="Note to clinic" value={form.clinicNote ? "“" + form.clinicNote + "”" : "No note provided"} />
                 </ReviewCard>
               </div>
@@ -338,13 +337,15 @@ export function BookingFlow() {
                 </p>
               )}
 
+              {upload.error && <FileError error={upload.error} />}
+
               <button
                 type="button"
                 onClick={() => void continueFlow()}
-                disabled={submitting}
+                disabled={submitting || uploadingDocuments}
                 className="mt-6 flex min-h-15 w-full items-center justify-center rounded-xl bg-brand-teal-700 px-6 text-base font-bold text-white transition hover:bg-brand-teal-900 disabled:opacity-60"
               >
-                {submitting ? "Sending request…" : `${t("review.submitButton")} →`}
+                {submitting ? "Sending request…" : uploadingDocuments ? tDocuments("uploading") : `${t("review.submitButton")} →`}
               </button>
             </StepSection>
           )}

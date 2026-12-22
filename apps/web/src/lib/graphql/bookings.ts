@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 import type { TypedDocumentNode } from '@apollo/client';
+import { PRIVATE_FILE_FIELDS, type PrivateFile } from '@/lib/graphql/files';
 
 export type BookingStatus = 'REQUESTED' | 'CONFIRMED' | 'PAID' | 'COMPLETED' | 'CANCELLED';
 
@@ -12,6 +13,7 @@ export interface MyBooking {
 	bookingCurrency?: string;
 	clinic: { clinicName: string; clinicOwnerId: string };
 	procedure: { procedureName: string } | null;
+	documents: PrivateFile[];
 }
 
 interface GetMyBookingsData {
@@ -39,9 +41,13 @@ export const GET_MY_BOOKINGS: TypedDocumentNode<GetMyBookingsData, GetMyBookings
 				procedure {
 					procedureName
 				}
+				documents {
+					...PrivateFileFields
+				}
 			}
 		}
 	}
+	${PRIVATE_FILE_FIELDS}
 `;
 
 export interface BookingInput {
@@ -49,6 +55,7 @@ export interface BookingInput {
 	bookingProcedureId: string;
 	bookingPreferredDate: string; // ISO date string ("YYYY-MM-DD")
 	bookingNote?: string;
+	bookingDocumentIds?: string[];
 }
 
 interface CreateBookingData {

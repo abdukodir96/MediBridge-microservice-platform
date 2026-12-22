@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Swal from "sweetalert2";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
   clinicNavigation,
   DashboardSidebar,
 } from "@/components/dashboard-screen";
+import { FilesDialog } from "@/components/files-dialog";
 import { useProfileImage } from "@/components/use-profile-image";
 import { useClinic } from "@/context/clinic-context";
 import {
@@ -323,6 +325,8 @@ function BookingRequestCard({
 }) {
   const flag = booking.patient.memberCountry ? countryFlags[booking.patient.memberCountry] : "";
   const lang = langLabels[booking.patient.memberLang];
+  const tDialog = useTranslations("files.dialog");
+  const [showDocuments, setShowDocuments] = useState(false);
 
   return (
     <article className="h-full overflow-hidden rounded-2xl border border-brand-line bg-white p-4 transition duration-200 hover:border-brand-teal-500 hover:shadow-lg sm:p-5">
@@ -343,7 +347,16 @@ function BookingRequestCard({
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {booking.documents.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowDocuments(true)}
+              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
+            >
+              📎 Documents ({booking.documents.length})
+            </button>
+          )}
           {booking.bookingNote && (
             <button
               type="button"
@@ -449,6 +462,15 @@ function BookingRequestCard({
         <p className="mt-4 border-t border-brand-line pt-4 text-sm italic text-brand-muted">
           No payment is currently due for this cancelled booking.
         </p>
+      )}
+
+      {showDocuments && (
+        <FilesDialog
+          title={tDialog("patientTitle", { name: booking.patient.memberNick })}
+          text={tDialog("patientText")}
+          files={booking.documents}
+          onClose={() => setShowDocuments(false)}
+        />
       )}
     </article>
   );
