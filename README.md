@@ -296,6 +296,10 @@ Cloudinary: `cd apps/core && npm run test:e2e -- file`.
   while an owner still has two PENDING clinics. Existing fixture data (one
   owner with ~25 clinics, from earlier testing) still has the old duplicates —
   harmless test artifact, not a live bug, left as-is.
+- **`overrides` in `apps/payment/package.json`.** The Prisma 7 CLI pins
+  versions of `mysql2` and `effect` with known vulnerabilities, and no stable
+  Prisma release has the fixed ones yet. The overrides install the fixed
+  versions. Remove them once `npm audit` stays clean without them.
 - **Orphaned Cloudinary files.** Replacing or removing an uploaded image
   (gallery photo, procedure image, avatar) never deletes the old file from
   Cloudinary — accepted as an MVP tradeoff, no delete-asset flow exists yet.
