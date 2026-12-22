@@ -465,7 +465,7 @@ function BookingSelectPicker({ label, value, options, placeholder, onChange }: {
   }, []);
 
   return (
-    <div ref={rootRef} className="relative z-20">
+    <div ref={rootRef} className={`relative ${open ? "z-30" : "z-20"}`}>
       <span className="mb-2 block text-xs font-semibold text-brand-muted">{label}</span>
       <button type="button" onClick={() => setOpen((current) => !current)} aria-haspopup="listbox" aria-expanded={open} className={`${inputClass} flex items-center justify-between text-left`}>
         <span className={value ? "font-medium" : "text-brand-muted/70"}>{value || placeholder}</span>
