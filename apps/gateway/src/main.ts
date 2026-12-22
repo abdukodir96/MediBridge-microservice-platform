@@ -11,7 +11,7 @@ async function bootstrap() {
   app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
   app.use(
     helmet({
-      // The dev-only GraphQL Playground needs inline scripts and styles
+      // The dev-only GraphiQL page needs inline scripts and styles
       contentSecurityPolicy: process.env.NODE_ENV === 'production',
       crossOriginEmbedderPolicy: process.env.NODE_ENV === 'production',
     }),

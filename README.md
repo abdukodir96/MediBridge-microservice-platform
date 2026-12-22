@@ -54,7 +54,9 @@ Once it's up:
 - Chat (Socket.io): ws://localhost:3005
 - AI service (translation): http://localhost:8000 (this machine only)
 
-To run a service without Docker, copy its `apps/<name>/.env.example`.
+To run a service without Docker, copy its `apps/<name>/.env.example`. The
+services need Node 22.12 or newer, the tests of `core` need Node 24.9 or newer
+(Jest cannot load NestJS 12, which is published as ES modules, before that).
 
 Databases start empty. To seed fixture accounts (a verified clinic + a
 patient) for manual testing:
@@ -65,7 +67,7 @@ docker compose exec core npx ts-node -r tsconfig-paths/register src/seed/seed-fi
 
 ## Before going to production
 
-- `NODE_ENV=production` — turns Playground, introspection, stack traces and
+- `NODE_ENV=production` — turns GraphiQL, introspection, stack traces and
   "any origin" CORS off. `core` and `chat` then refuse to start with the
   example `JWT_SECRET` or one shorter than 32 characters.
 - `CORS_ORIGINS` — the web app's address. Empty means no browser may call the

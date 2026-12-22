@@ -21,7 +21,7 @@ import { formatGraphqlError } from './libs/graphql-error';
 		// GraphQL — talks to the client
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
-			playground: process.env.NODE_ENV !== 'production',
+			graphiql: process.env.NODE_ENV !== 'production',
 			introspection: process.env.NODE_ENV !== 'production',
 			autoSchemaFile: true,
 			context: ({ req }) => ({ req }),

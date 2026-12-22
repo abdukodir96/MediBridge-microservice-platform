@@ -14,7 +14,7 @@ async function bootstrap() {
   app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
   app.use(
     helmet({
-      // Apollo's GraphQL Playground (dev only) needs inline scripts/styles and
+      // GraphiQL (dev only) needs inline scripts/styles and
       // cross-origin assets, which the default CSP blocks — disable it outside
       // production instead of hand-tuning a policy just for the dev tool.
       contentSecurityPolicy: process.env.NODE_ENV === 'production',
