@@ -26,7 +26,7 @@ export class AuthGuard implements CanActivate {
 
 		try {
 			const authMember = await this.authService.verifyToken(token);
-			request.body.authMember = authMember;
+			request.authMember = authMember;
 			return true;
 		} catch (err) {
 			throw new UnauthorizedException('Invalid or expired token');

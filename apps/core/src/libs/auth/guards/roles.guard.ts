@@ -40,7 +40,7 @@ export class RolesGuard implements CanActivate {
 		} catch (err) {
 			throw new UnauthorizedException('Invalid token');
 		}
-		request.body.authMember = authMember;
+		request.authMember = authMember;
 
 		const hasRole = requiredRoles.includes(authMember.memberType);
 		if (!hasRole) {

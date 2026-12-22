@@ -24,15 +24,19 @@ export class AuthService {
 	async verifyToken(token: string): Promise<Member> {
 		const decoded = await this.jwtService.verifyAsync(token);
 
-		// A 30-day token shouldn't outlive an account being blocked/deleted,
-		// so re-check the member's current status against the DB every time.
+		// A 30-day token shouldn't outlive an account being blocked/deleted or
+		// losing its role, so status AND memberType come from the DB every time.
 		const member = await this.memberModel
-			.findById(decoded._id, { memberStatus: 1 })
+			.findById(decoded._id, { memberStatus: 1, memberType: 1, memberNick: 1 })
 			.exec();
 		if (!member || member.memberStatus !== MemberStatus.ACTIVE) {
 			throw new UnauthorizedException('Account is no longer active');
 		}
 
-		return decoded;
+		return {
+			...decoded,
+			memberType: member.memberType,
+			memberNick: member.memberNick,
+		};
 	}
 }

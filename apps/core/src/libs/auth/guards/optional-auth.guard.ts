@@ -3,7 +3,7 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 import { AuthService } from '../../../components/auth/auth.service';
 
 // Best-effort auth: if a valid bearer token is present, populates
-// request.body.authMember (same shape AuthGuard/RolesGuard produce) so
+// request.authMember (same shape AuthGuard/RolesGuard produce) so
 // @AuthMember() can read it — but unlike those guards, a missing or invalid
 // token is not an error. Use on queries that stay public but want to branch
 // on "is this caller logged in, and who are they" (e.g. an owner viewing
@@ -21,7 +21,7 @@ export class OptionalAuthGuard implements CanActivate {
 
 		const token = bearerToken.split(' ')[1];
 		try {
-			request.body.authMember = await this.authService.verifyToken(token);
+			request.authMember = await this.authService.verifyToken(token);
 		} catch {
 			// invalid/expired token on an otherwise-public query — ignore it
 		}
