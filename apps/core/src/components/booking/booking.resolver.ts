@@ -8,6 +8,7 @@ import {
 	BookingsInquiry,
 } from '../../libs/dto/booking/booking.input';
 import { RolesGuard } from '../../libs/auth/guards/roles.guard';
+import { EmailVerifiedGuard } from '../../libs/auth/guards/email-verified.guard';
 import { AuthGuard } from '../../libs/auth/guards/auth.guard';
 import { Roles } from '../../libs/auth/decorators/roles.decorator';
 import { AuthMember } from '../../libs/auth/decorators/auth-member.decorator';
@@ -30,7 +31,7 @@ export class BookingResolver {
 
 	// PATIENT — creates a booking
 	@Roles(MemberType.PATIENT)
-	@UseGuards(RolesGuard)
+	@UseGuards(RolesGuard, EmailVerifiedGuard)
 	@Mutation(() => Booking)
 	public async createBooking(
 		@Args('input') input: BookingInput,

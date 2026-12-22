@@ -21,6 +21,10 @@ export class Member {
 	@Field(() => String)
 	memberEmail: string;
 
+	// null: the account is older than email confirmation
+	@Field(() => Boolean, { nullable: true })
+	memberEmailVerified?: boolean;
+
 	// memberPassword — NOTE: intentionally omitted, never returned to the client
 
 	@Field(() => String)

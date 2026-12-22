@@ -17,12 +17,22 @@ import {
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { AuthService } from '../auth/auth.service';
 import { LoginProtectionService } from '../auth/login-protection.service';
+import { AccountService } from './account.service';
+import { accountError } from '../../libs/account-error';
 import { comparePassword, hashPassword } from '../../libs/config';
 
 // The GraphQL Member DTO deliberately omits memberPassword (never exposed to
 // the client), but the raw Mongoose document still has it — this type
 // restores it for internal use only (hashing/comparing on signup/login).
-type MemberDocument = Member & { memberPassword: string };
+// Same for memberTokenVersion, which goes into the login token.
+type MemberDocument = Member & {
+	memberPassword: string;
+	memberTokenVersion: number;
+};
+
+// Takes the place of the IP in the attempt counter for password checks made
+// while logged in, so they are counted per account and never lock the login.
+const EMAIL_CHANGE_ATTEMPTS = 'email-change';
 
 // Computed once at module load, not per-request — a nonexistent-email login
 // must still pay for a bcrypt.compare() against *something*, or the missing
@@ -47,6 +57,7 @@ export class MemberService {
 		@InjectModel('Member') private readonly memberModel: Model<MemberDocument>,
 		private authService: AuthService,
 		private loginProtection: LoginProtectionService,
+		private accountService: AccountService,
 	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
@@ -58,7 +69,11 @@ export class MemberService {
 
 		try {
 			// The schema's pre('save') hook hashes memberPassword automatically
-			const result = await this.memberModel.create(input);
+			const result = await this.memberModel.create({
+				...input,
+				memberEmailVerified: false,
+			});
+			this.accountService.startVerification(result);
 
 			const accessToken = await this.authService.createToken(result);
 
@@ -110,7 +125,7 @@ export class MemberService {
 		// type declares as non-nullable, breaking any query that asks for them.
 		const member = await this.memberModel
 			.findOne({ memberEmail: memberEmail })
-			.select('+memberPassword')
+			.select('+memberPassword +memberTokenVersion')
 			.exec();
 
 		// Always run a bcrypt.compare(), even for a nonexistent email — against
@@ -153,8 +168,11 @@ export class MemberService {
 		member: { toObject: () => object },
 		accessToken: string,
 	): Member {
-		const { memberPassword: _hash, ...rest } =
-			member.toObject() as MemberDocument;
+		const {
+			memberPassword: _hash,
+			memberTokenVersion: _version,
+			...rest
+		} = member.toObject() as MemberDocument;
 		return { ...rest, accessToken };
 	}
 
@@ -192,17 +210,20 @@ export class MemberService {
 		input: UpdateMemberEmailInput,
 	): Promise<Member> {
 		const memberEmail = input.memberEmail.trim().toLowerCase();
+		const current = await this.checkPassword(memberId, input.memberPassword);
+		if (current.memberEmail === memberEmail) return current;
 
 		try {
 			const member = await this.memberModel
 				.findByIdAndUpdate(
 					memberId,
-					{ $set: { memberEmail } },
+					{ $set: { memberEmail, memberEmailVerified: false } },
 					{ new: true, runValidators: true },
 				)
 				.exec();
 
 			if (!member) throw new NotFoundException('Member not found');
+			await this.accountService.emailChanged(member, current.memberEmail);
 			return member;
 		} catch (err) {
 			if (err instanceof NotFoundException) throw err;
@@ -214,6 +235,30 @@ export class MemberService {
 
 			throw new InternalServerErrorException('Email update failed');
 		}
+	}
+
+	// Confirms that the logged-in caller also knows the account's password.
+	// Wrong answers count towards the same growing lockout as at login.
+	private async checkPassword(
+		memberId: ObjectId,
+		password: string,
+	): Promise<Member> {
+		const account = String(memberId);
+		await this.loginProtection.assertNotLocked(account, EMAIL_CHANGE_ATTEMPTS);
+
+		const member = await this.memberModel
+			.findById(memberId)
+			.select('+memberPassword')
+			.exec();
+		if (!member) throw new NotFoundException('Member not found');
+		if (!(await comparePassword(password, member.memberPassword))) {
+			await this.loginProtection.recordFailure(account, EMAIL_CHANGE_ATTEMPTS);
+			throw accountError('WRONG_PASSWORD');
+		}
+		await this.loginProtection.recordSuccess(account, EMAIL_CHANGE_ATTEMPTS);
+
+		// The hash must not travel further than this method
+		return await this.getMember(memberId);
 	}
 
 	// Self-service profile edit — no ownership check needed, memberId always

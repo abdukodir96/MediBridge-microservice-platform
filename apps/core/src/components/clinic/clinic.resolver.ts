@@ -10,6 +10,7 @@ import {
 } from '../../libs/dto/clinic/clinic.input';
 import { ClinicStatus } from '../../libs/enums/clinic.enum';
 import { RolesGuard } from '../../libs/auth/guards/roles.guard';
+import { EmailVerifiedGuard } from '../../libs/auth/guards/email-verified.guard';
 import { Roles } from '../../libs/auth/decorators/roles.decorator';
 import { AuthMember } from '../../libs/auth/decorators/auth-member.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
@@ -25,7 +26,7 @@ export class ClinicResolver {
 
 	// CLINIC role — creates a clinic
 	@Roles(MemberType.CLINIC)
-	@UseGuards(RolesGuard)
+	@UseGuards(RolesGuard, EmailVerifiedGuard)
 	@Mutation(() => Clinic)
 	public async createClinic(
 		@Args('input') input: ClinicInput,

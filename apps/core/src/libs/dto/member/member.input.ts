@@ -6,6 +6,7 @@ import {
 	IsEmail,
 	IsEnum,
 	IsIn,
+	Matches,
 	MaxLength,
 } from 'class-validator';
 import { MemberCountry, MemberLang, MemberType } from '../../enums/member.enum';
@@ -78,6 +79,49 @@ export class UpdateMemberEmailInput {
 	@IsEmail()
 	@Field(() => String)
 	memberEmail: string;
+
+	// The current password. Whoever controls the email can reset the password,
+	// so a stolen login token alone must not be enough to change it.
+	@IsNotEmpty()
+	@Length(6, 30)
+	@Field(() => String)
+	memberPassword: string;
+}
+
+@InputType()
+export class RequestPasswordResetInput {
+	@IsNotEmpty()
+	@IsEmail()
+	@Field(() => String)
+	memberEmail: string;
+
+	// Language of the page the request came from, used for the mail
+	@IsOptional()
+	@IsEnum(MemberLang)
+	@Field(() => MemberLang, { nullable: true })
+	memberLang?: MemberLang;
+}
+
+// 32 random bytes in base64url (see AccountTokenService)
+const LINK_TOKEN = /^[\w-]{43}$/;
+
+@InputType()
+export class ResetPasswordInput {
+	@Matches(LINK_TOKEN, { message: 'token is not valid' })
+	@Field(() => String)
+	token: string;
+
+	@IsNotEmpty()
+	@Length(6, 30)
+	@Field(() => String)
+	memberPassword: string;
+}
+
+@InputType()
+export class VerifyEmailInput {
+	@Matches(LINK_TOKEN, { message: 'token is not valid' })
+	@Field(() => String)
+	token: string;
 }
 
 // Self-service profile edit — every field optional (partial update), since

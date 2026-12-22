@@ -32,6 +32,19 @@ const MemberSchema = new Schema(
 			required: true,
 			select: false, // excluded from queries by default (security)
 		},
+		// Raised when the password is reset. Every login token carries the value
+		// it was issued with, so raising it ends all earlier logins at once.
+		memberTokenVersion: {
+			type: Number,
+			default: 0,
+			select: false,
+		},
+		// false: signed up (or changed the email) and has not confirmed it yet.
+		// No default on purpose: accounts older than this feature have no value,
+		// and those must never be restricted (see EmailVerifiedGuard).
+		memberEmailVerified: {
+			type: Boolean,
+		},
 		memberNick: {
 			type: String,
 			required: true,

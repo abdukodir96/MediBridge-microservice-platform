@@ -64,4 +64,10 @@ export class LoginProtectionService {
 		// clear the record even if it was mid-lockout.
 		await this.attemptModel.deleteOne({ email, ipAddress }).exec();
 	}
+
+	// After a password reset: the old guesses are about a password that no
+	// longer exists, and the owner has just proved the mailbox is theirs.
+	public async clearAll(email: string): Promise<void> {
+		await this.attemptModel.deleteMany({ email }).exec();
+	}
 }

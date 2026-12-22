@@ -6,6 +6,7 @@ import { Observable, throwError } from 'rxjs';
 export interface RpcErrorPayload {
 	statusCode: number;
 	message: string | string[];
+	code?: string; // set on errors the web app reacts to, see account-error.ts
 	requiresCaptcha?: boolean;
 }
 
@@ -22,6 +23,7 @@ const toPayload = (exception: unknown): RpcErrorPayload => {
 		return {
 			statusCode: 400,
 			message: exception.message,
+			code: exception.extensions.code as string | undefined,
 			requiresCaptcha: exception.extensions.requiresCaptcha === true,
 		};
 	}
