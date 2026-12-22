@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 import type { TypedDocumentNode } from '@apollo/client';
+import { GRAPHQL_URL } from '@/lib/graphql/endpoint';
 
 // ---- Enums (backend bilan bir xil qiymatlar) ----
 export type ClinicSpecialty =
@@ -107,12 +108,19 @@ export async function fetchClinics(
 	input: ClinicsInquiry,
 	locale?: string,
 ): Promise<{ list: Clinic[]; total: number; error?: string }> {
-	const res = await fetch(process.env.NEXT_PUBLIC_GATEWAY_URL as string, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ query: GET_CLINICS_QUERY, variables: { input, locale } }),
-		cache: 'no-store',
-	});
+	let res: Response;
+	try {
+		res = await fetch(GRAPHQL_URL, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ query: GET_CLINICS_QUERY, variables: { input, locale } }),
+			cache: 'no-store',
+		});
+	} catch {
+		// API unreachable — the page still renders, with a message in place of
+		// the list, instead of a 500 for the whole landing page
+		return { list: [], total: 0, error: 'The service is temporarily unavailable.' };
+	}
 
 	// A GraphQL error (e.g. priceMax < priceMin) still comes back as HTTP 200
 	// — checking res.ok alone would silently treat it as "zero results"

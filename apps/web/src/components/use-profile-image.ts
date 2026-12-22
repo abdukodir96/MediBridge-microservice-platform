@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isUploadedImage } from "@/lib/uploaded-image";
 
 export const DEFAULT_PROFILE_IMAGE = "/user/default.jpg";
 
@@ -11,11 +12,7 @@ function subscribe(callback: () => void) {
 
 function getSnapshot() {
   const image = localStorage.getItem("memberImage");
-  return image?.startsWith("/") ||
-    image?.startsWith("data:") ||
-    image?.startsWith("https://")
-    ? image
-    : DEFAULT_PROFILE_IMAGE;
+  return isUploadedImage(image) ? image : DEFAULT_PROFILE_IMAGE;
 }
 
 function getServerSnapshot() {

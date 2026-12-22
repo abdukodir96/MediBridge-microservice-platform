@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
+import { GRAPHQL_URL } from "@/lib/graphql/endpoint";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:4000";
 
@@ -31,7 +32,7 @@ async function fetchAllVerifiedClinics(): Promise<ClinicSummary[]> {
   const limit = 50;
 
   for (;;) {
-    const res = await fetch(process.env.NEXT_PUBLIC_GATEWAY_URL as string, {
+    const res = await fetch(GRAPHQL_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -68,7 +69,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   );
 
-  const clinics = await fetchAllVerifiedClinics();
+  // Generated during `next build` too, when the API may not be running: fall
+  // back to the static pages, the hourly revalidation adds the clinics later.
+  const clinics = await fetchAllVerifiedClinics().catch(() => []);
   const clinicEntries: MetadataRoute.Sitemap = clinics.flatMap((clinic) =>
     routing.locales.map((locale) => ({
       url: `${BASE_URL}${localizedPath(`/clinics/${clinic.id}`, locale)}`,
