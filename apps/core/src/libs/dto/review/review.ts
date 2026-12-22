@@ -1,6 +1,23 @@
 import { Field, ObjectType, Int } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
-import { Member } from '../member/member';
+import { MemberLang, MemberCountry } from '../../enums/member.enum';
+
+// What anyone may see about a review's author. Reviews are public, so this is
+// deliberately not Member, which carries email, phone and full name.
+@ObjectType()
+export class ReviewAuthor {
+	@Field(() => String)
+	memberNick: string;
+
+	@Field(() => String, { nullable: true })
+	memberImage?: string;
+
+	@Field(() => MemberCountry, { nullable: true })
+	memberCountry?: MemberCountry;
+
+	@Field(() => MemberLang)
+	memberLang: MemberLang;
+}
 
 @ObjectType()
 export class Review {
@@ -29,8 +46,8 @@ export class Review {
 	updatedAt: Date;
 
 	// Resolved by ReviewResolver's field resolver, not stored on the document
-	@Field(() => Member)
-	patient: Member;
+	@Field(() => ReviewAuthor)
+	patient: ReviewAuthor;
 }
 
 // List + total count (pagination)

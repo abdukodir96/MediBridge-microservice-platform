@@ -1,4 +1,4 @@
-import { UseGuards } from '@nestjs/common';
+import { ForbiddenException, UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, ResolveField, Parent, Resolver } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
 import { ClinicService } from './clinic.service';
@@ -119,8 +119,20 @@ export class ClinicResolver {
 		return await this.clinicService.getClinicStatusCounts();
 	}
 
+	// The owner's email and phone are for admins and the owner only. getClinic/
+	// getClinics are public, and guards don't run on field resolvers, so the
+	// check lives here: authMember is only set when a guard verified a token.
 	@ResolveField('owner', () => Member)
-	async resolveOwner(@Parent() clinic: Clinic): Promise<Member> {
+	async resolveOwner(
+		@Parent() clinic: Clinic,
+		@AuthMember() authMember?: Member,
+	): Promise<Member> {
+		const isAdmin = authMember?.memberType === MemberType.ADMIN;
+		const isOwner =
+			!!authMember && String(authMember._id) === String(clinic.clinicOwnerId);
+		if (!isAdmin && !isOwner) {
+			throw new ForbiddenException('Clinic owner details are not public');
+		}
 		return this.memberService.getMember(clinic.clinicOwnerId as unknown as ObjectId);
 	}
 }
