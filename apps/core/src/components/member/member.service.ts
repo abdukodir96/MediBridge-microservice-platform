@@ -223,7 +223,7 @@ export class MemberService {
 		input: UpdateProfileInput,
 	): Promise<Member> {
 		const result = await this.memberModel
-			.findByIdAndUpdate(memberId, input, { new: true })
+			.findByIdAndUpdate(memberId, input, { new: true, runValidators: true })
 			.exec();
 		if (!result) throw new NotFoundException('Member not found');
 		return result;

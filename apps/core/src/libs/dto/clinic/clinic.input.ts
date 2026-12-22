@@ -5,12 +5,15 @@ import {
 	Length,
 	IsArray,
 	ArrayNotEmpty,
+	ArrayMaxSize,
+	MaxLength,
 	Min,
 	Max,
 	IsEnum,
 } from 'class-validator';
 import { ClinicSpecialty, ClinicSort, ClinicStatus } from '../../enums/clinic.enum';
 import { MemberLang } from '../../enums/member.enum';
+import { IsCloudinaryUrl } from '../validators';
 
 // Create a clinic
 @InputType()
@@ -21,27 +24,40 @@ export class ClinicInput {
 	clinicName: string;
 
 	@IsNotEmpty()
+	@MaxLength(300)
 	@Field(() => String)
 	clinicAddress: string;
 
 	@IsOptional()
+	@MaxLength(5000)
 	@Field(() => String, { nullable: true })
 	clinicDesc?: string;
 
 	@IsArray()
 	@ArrayNotEmpty()
+	@ArrayMaxSize(6)
+	@IsEnum(ClinicSpecialty, { each: true })
 	@Field(() => [ClinicSpecialty])
 	clinicSpecialties: ClinicSpecialty[];
 
 	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(10)
+	@IsCloudinaryUrl({ each: true })
 	@Field(() => [String], { nullable: true })
 	clinicImages?: string[];
 
 	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(4)
+	@IsEnum(MemberLang, { each: true })
 	@Field(() => [MemberLang], { nullable: true })
 	clinicLangs?: MemberLang[];
 
 	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(10)
+	@IsCloudinaryUrl({ each: true })
 	@Field(() => [String], { nullable: true })
 	clinicLicenses?: string[];
 }
@@ -51,19 +67,27 @@ export class ClinicInput {
 export class ClinicsInquiry {
 	@IsOptional()
 	@IsArray()
+	@ArrayMaxSize(6)
+	@IsEnum(ClinicSpecialty, { each: true })
 	@Field(() => [ClinicSpecialty], { nullable: true })
 	specialties?: ClinicSpecialty[];
 
 	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(4)
+	@IsEnum(MemberLang, { each: true })
 	@Field(() => [MemberLang], { nullable: true })
 	langs?: MemberLang[];
 
 	@IsOptional()
+	@MaxLength(100)
 	@Field(() => String, { nullable: true })
 	text?: string; // search by name
 
 	@IsOptional()
 	@IsArray()
+	@ArrayMaxSize(20)
+	@MaxLength(100, { each: true })
 	@Field(() => [String], { nullable: true })
 	locations?: string[];
 

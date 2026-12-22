@@ -6,8 +6,10 @@ import {
 	IsEmail,
 	IsEnum,
 	IsIn,
+	MaxLength,
 } from 'class-validator';
 import { MemberCountry, MemberLang, MemberType } from '../../enums/member.enum';
+import { IsCloudinaryUrl } from '../validators';
 
 // Self-service signup may only ever produce a PATIENT or a CLINIC account —
 // ADMIN is deliberately excluded here and can only be created by the seed
@@ -32,6 +34,7 @@ export class MemberInput {
 	memberNick: string;
 
 	@IsNotEmpty()
+	@MaxLength(30)
 	@Field(() => String)
 	memberPhone: string;
 
@@ -64,6 +67,7 @@ export class LoginInput {
 	memberPassword: string;
 
 	@IsOptional()
+	@MaxLength(10_000)
 	@Field(() => String, { nullable: true })
 	captchaToken?: string;
 }
@@ -87,10 +91,13 @@ export class UpdateProfileInput {
 	memberNick?: string;
 
 	@IsOptional()
+	@MaxLength(100)
 	@Field(() => String, { nullable: true })
 	memberFullName?: string;
 
 	@IsOptional()
+	@IsNotEmpty()
+	@MaxLength(30)
 	@Field(() => String, { nullable: true })
 	memberPhone?: string;
 
@@ -105,6 +112,7 @@ export class UpdateProfileInput {
 	memberLang?: MemberLang;
 
 	@IsOptional()
+	@IsCloudinaryUrl()
 	@Field(() => String, { nullable: true })
 	memberImage?: string;
 }

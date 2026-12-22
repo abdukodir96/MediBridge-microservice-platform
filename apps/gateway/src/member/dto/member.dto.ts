@@ -1,5 +1,5 @@
 import { Field, ObjectType, InputType, registerEnumType } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, Length, IsEmail, IsEnum, IsIn } from 'class-validator';
+import { IsNotEmpty, IsOptional, Length, IsEmail, IsEnum, IsIn, MaxLength } from 'class-validator';
 
 export enum MemberType {
 	PATIENT = 'PATIENT',
@@ -93,6 +93,7 @@ export class MemberInput {
 	memberNick: string;
 
 	@IsNotEmpty()
+	@MaxLength(30)
 	@Field(() => String)
 	memberPhone: string;
 
@@ -126,6 +127,7 @@ export class LoginInput {
 
 	// Core asks for it after repeated failures
 	@IsOptional()
+	@MaxLength(10_000)
 	@Field(() => String, { nullable: true })
 	captchaToken?: string;
 }

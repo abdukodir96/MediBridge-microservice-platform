@@ -270,7 +270,10 @@ export class ProcedureService {
 		const { procedureClinicId: _ignored, ...safeInput } = input;
 
 		const result = await this.procedureModel
-			.findByIdAndUpdate(procedureId, safeInput, { new: true })
+			.findByIdAndUpdate(procedureId, safeInput, {
+				new: true,
+				runValidators: true,
+			})
 			.exec();
 		return result as Procedure;
 	}

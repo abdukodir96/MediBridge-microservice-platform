@@ -4,6 +4,9 @@ import {
 	IsOptional,
 	IsArray,
 	Length,
+	MaxLength,
+	ArrayMaxSize,
+	IsMongoId,
 	Min,
 	Max,
 	IsEnum,
@@ -13,6 +16,10 @@ import {
 	ProcedureCurrency,
 	ProcedureSort,
 } from '../../enums/procedure.enum';
+import { IsCloudinaryUrl } from '../validators';
+
+// Payment stores amounts as DECIMAL(12, 2)
+const MAX_PRICE = 9_999_999_999;
 
 // Create a procedure
 @InputType()
@@ -28,16 +35,19 @@ export class ProcedureInput {
 	procedureCategory: ProcedureCategory;
 
 	@IsOptional()
+	@MaxLength(5000)
 	@Field(() => String, { nullable: true })
 	procedureDesc?: string;
 
 	@IsNotEmpty()
 	@Min(0)
+	@Max(MAX_PRICE)
 	@Field(() => Float)
 	procedurePriceMin: number;
 
 	@IsNotEmpty()
 	@Min(0)
+	@Max(MAX_PRICE)
 	@Field(() => Float)
 	procedurePriceMax: number;
 
@@ -52,11 +62,15 @@ export class ProcedureInput {
 	procedureDuration?: number;
 
 	@IsOptional()
+	@IsArray()
+	@ArrayMaxSize(20)
+	@IsCloudinaryUrl({ each: true })
 	@Field(() => [String], { nullable: true })
 	procedureImages?: string[];
 
 	// Which clinic this procedure belongs to
 	@IsNotEmpty()
+	@IsMongoId()
 	@Field(() => String)
 	procedureClinicId: string;
 }
@@ -66,6 +80,8 @@ export class ProcedureInput {
 export class ProceduresInquiry {
 	@IsOptional()
 	@IsArray()
+	@ArrayMaxSize(6)
+	@IsEnum(ProcedureCategory, { each: true })
 	@Field(() => [ProcedureCategory], { nullable: true })
 	categories?: ProcedureCategory[];
 
@@ -80,6 +96,7 @@ export class ProceduresInquiry {
 	priceMax?: number;
 
 	@IsOptional()
+	@MaxLength(100)
 	@Field(() => String, { nullable: true })
 	text?: string; // search by name
 

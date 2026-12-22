@@ -295,7 +295,7 @@ export class ClinicService {
 			.findOneAndUpdate(
 				{ _id: clinicId, clinicOwnerId: ownerId }, // only its own clinic
 				input,
-				{ new: true },
+				{ new: true, runValidators: true },
 			)
 			.exec();
 		if (!result) {

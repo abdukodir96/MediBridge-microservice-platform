@@ -2,6 +2,8 @@ import { Field, InputType, Int } from '@nestjs/graphql';
 import {
 	IsNotEmpty,
 	IsOptional,
+	IsMongoId,
+	MaxLength,
 	IsEnum,
 	Min,
 	Max,
@@ -13,10 +15,12 @@ import { BookingStatus } from '../../enums/booking.enum';
 @InputType()
 export class BookingInput {
 	@IsNotEmpty()
+	@IsMongoId()
 	@Field(() => String)
 	bookingClinicId: string;
 
 	@IsNotEmpty()
+	@IsMongoId()
 	@Field(() => String)
 	bookingProcedureId: string;
 
@@ -26,6 +30,7 @@ export class BookingInput {
 	bookingPreferredDate: string; // ISO date string ("2026-08-12")
 
 	@IsOptional()
+	@MaxLength(2000)
 	@Field(() => String, { nullable: true })
 	bookingNote?: string;
 }

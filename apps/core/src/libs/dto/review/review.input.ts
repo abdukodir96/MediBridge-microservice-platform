@@ -1,10 +1,11 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, Min, Max, Length } from 'class-validator';
+import { IsMongoId, IsNotEmpty, IsOptional, Min, Max, Length } from 'class-validator';
 
 // Create a review (PATIENT, on their own COMPLETED booking)
 @InputType()
 export class ReviewInput {
 	@IsNotEmpty()
+	@IsMongoId()
 	@Field(() => String)
 	reviewBookingId: string;
 
