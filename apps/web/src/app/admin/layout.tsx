@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "@/lib/plain-navigation";
 import { AdminShell } from "@/components/admin-shell";
+
+// Logging in or out always leaves this page, so there is nothing to follow
+const subscribe = () => () => {};
+const isAdmin = () => localStorage.getItem("memberType") === "ADMIN";
 
 // Client-side route guard. This is a UI convenience, not the real security
 // boundary — every admin mutation/query is independently enforced by
@@ -12,14 +16,12 @@ import { AdminShell } from "@/components/admin-shell";
 // in the UI, so this gets a same-turn guard instead of "later."
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  // Lazy initializer (not effect setState) — guarded so it never touches
-  // localStorage during the server render pass.
-  const [authorized] = useState<boolean>(
-    () => typeof window !== "undefined" && localStorage.getItem("memberType") === "ADMIN",
-  );
+  // null while the server-rendered page hydrates: the server can't see
+  // localStorage, and rendering something else than it did is React error 418
+  const authorized = useSyncExternalStore<boolean | null>(subscribe, isAdmin, () => null);
 
   useEffect(() => {
-    if (!authorized) router.replace("/login");
+    if (authorized === false) router.replace("/login");
   }, [authorized, router]);
 
   if (!authorized) return null;
