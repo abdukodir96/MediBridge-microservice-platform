@@ -4,3 +4,4 @@ dist
 *.md
 test
 test-chat.html
+*.tsbuildinfo
