@@ -79,7 +79,7 @@ export function ClinicsFilterPanel({
         <button
           type="button"
           onClick={() => router.push("/clinics")}
-          className="text-sm font-semibold text-brand-teal-500 transition hover:text-brand-teal-900 hover:underline"
+          className="-my-2 py-2 text-sm font-semibold text-brand-teal-500 transition hover:text-brand-teal-900 hover:underline"
         >
           {t("filters.clearAll")}
         </button>

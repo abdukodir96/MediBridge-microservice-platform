@@ -79,7 +79,7 @@ export function ClinicProceduresScreen() {
   if (error) {
     return (
       <main className="flex-1 bg-white py-4 lg:py-5">
-        <div className="grid min-h-[680px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 min-h-[680px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
           <DashboardSidebar
             role="clinic"
             navigation={clinicNavigation}
@@ -102,7 +102,7 @@ export function ClinicProceduresScreen() {
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
-      <div className="grid min-h-[680px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-[680px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role="clinic"
           navigation={clinicNavigation}
@@ -129,7 +129,7 @@ export function ClinicProceduresScreen() {
             </Link>
           </header>
 
-          <div className="mt-8 max-h-[390px] space-y-3 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
+          <div className="mt-8 space-y-3 lg:max-h-[390px] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]">
             {procedures.map((procedure, index) => (
               <article
                 key={procedure._id}

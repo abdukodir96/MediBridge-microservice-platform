@@ -111,7 +111,7 @@ export function ClinicBookingCard({
           }}
           aria-haspopup="listbox"
           aria-expanded={procedureOpen}
-          className="mt-2 flex w-full items-center justify-between text-left text-sm font-semibold text-brand-ink outline-none"
+          className="-mb-3 flex w-full items-center justify-between pb-3 pt-2 text-left text-sm font-semibold text-brand-ink outline-none"
         >
           <span>{selectedProcedure?.procedureName ?? "Select a procedure"}</span>
           <span className={`text-xs text-brand-teal-700 transition-transform duration-300 ${procedureOpen ? "rotate-180" : ""}`}>▼</span>
@@ -160,7 +160,7 @@ export function ClinicBookingCard({
           }}
           aria-haspopup="dialog"
           aria-expanded={calendarOpen}
-          className="mt-2 flex w-full items-center justify-between text-left text-sm font-semibold text-brand-ink outline-none"
+          className="-mb-3 flex w-full items-center justify-between pb-3 pt-2 text-left text-sm font-semibold text-brand-ink outline-none"
         >
           <span>{formatDisplayDate(date)}</span>
           <span aria-hidden="true">▣</span>
@@ -225,7 +225,7 @@ export function ClinicBookingCard({
         💬 {startingChat ? "Opening…" : t("chatButton")}
       </button>
 
-      <div className="mt-7 rounded-xl bg-brand-cream/75 p-5">
+      <div className="mt-7 rounded-xl bg-brand-cream/75 p-5 max-lg:mb-6">
         <h3 className="text-sm font-bold text-brand-teal-900">What happens next?</h3>
         <ol className="mt-4 space-y-3.5">
           {[

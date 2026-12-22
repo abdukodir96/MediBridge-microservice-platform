@@ -36,7 +36,7 @@ export function ClinicProfileSettingsScreen() {
 
   return (
     <main className="relative z-20 flex-1 bg-white py-4 lg:py-5">
-      <div className="relative z-20 grid min-h-[650px] w-full overflow-visible border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="relative z-20 grid grid-cols-1 min-h-[650px] w-full overflow-visible border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role="clinic"
           navigation={clinicNavigation}
@@ -321,7 +321,7 @@ function ClinicProfileForm({ clinic }: { clinic: Clinic }) {
         <ReadOnlyStat label="Reviews" value={String(clinic.clinicReviewCount)} />
       </div>
 
-      <div className="mt-7 grid gap-x-6 gap-y-5 md:grid-cols-2">
+      <div className="mt-7 grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
         <ProfileField label="Clinic name" required>
           <input
             required
@@ -439,7 +439,7 @@ function ClinicProfileForm({ clinic }: { clinic: Clinic }) {
                       type="button"
                       aria-label="Remove image"
                       onClick={() => removeGalleryItem(image)}
-                      className="absolute right-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-sm text-brand-ink shadow-sm transition hover:bg-red-50 hover:text-red-600"
+                      className="absolute right-2 top-2 flex h-9 w-9 lg:h-7 lg:w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-sm text-brand-ink shadow-sm transition hover:bg-red-50 hover:text-red-600"
                     >
                       ×
                     </button>

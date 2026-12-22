@@ -154,7 +154,7 @@ export function Testimonials() {
               type="button"
               onClick={() => goTo(dotIndex)}
               aria-label={`Show testimonial ${dotIndex + 1}`}
-              className={`h-2.5 rounded-full transition-all duration-300 ${
+              className={`relative h-2.5 rounded-full transition-all before:absolute before:-inset-x-1 before:-inset-y-3 duration-300 ${
                 index % testimonials.length === dotIndex
                   ? "w-8 bg-brand-teal-700"
                   : "w-2.5 bg-brand-teal-100 hover:bg-brand-teal-500"

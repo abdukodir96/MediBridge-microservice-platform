@@ -7,7 +7,7 @@ import { useChatMessages } from "@/lib/chat/useChatMessages";
 
 export function AdminMessagesScreen() {
   return (
-    <div className="flex h-[calc(100vh-165px)] min-h-[600px] flex-col overflow-hidden rounded-2xl border border-brand-line bg-white">
+    <div className="flex flex-col md:h-[calc(100vh-165px)] md:min-h-[600px] overflow-hidden rounded-2xl border border-brand-line bg-white">
       {/* useSearchParams requires a Suspense boundary — same pattern as
           Patient/Clinic Messages */}
       <Suspense fallback={null}>

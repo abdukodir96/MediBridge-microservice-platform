@@ -93,11 +93,11 @@ export default async function Home() {
                 </span>
                 <LikeButton />
               </div>
-              <div className="flex flex-1 flex-col p-5">
-                <Link href={`/clinics/${clinic._id}`} className="mb-2 block text-xl font-bold text-brand-ink hover:text-brand-teal-700">
+              <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+                <Link href={`/clinics/${clinic._id}`} className="mb-2 block break-words text-lg font-bold text-brand-ink hover:text-brand-teal-700 sm:text-xl">
                   {clinic.clinicName}
                 </Link>
-                <div className="mb-5 flex items-center gap-1.5 text-base text-brand-muted">
+                <div className="mb-5 flex items-center gap-1.5 text-sm text-brand-muted sm:text-base">
                   📍 {clinic.clinicAddress}
                 </div>
                 <div className="mb-7 flex flex-1 flex-wrap items-start gap-2">
@@ -110,7 +110,7 @@ export default async function Home() {
                     </span>
                   ))}
                 </div>
-                <div className="flex items-center justify-between border-t border-brand-line pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-brand-line pt-4">
                   <span className="flex items-center gap-1.5 text-lg font-bold text-brand-ink">
                     <span className="text-brand-gold">★</span> {clinic.clinicRating.toFixed(1)}
                     <span className="font-normal text-brand-muted">({clinic.clinicReviewCount})</span>

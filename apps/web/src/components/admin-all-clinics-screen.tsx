@@ -104,13 +104,13 @@ export function AdminAllClinicsScreen() {
       <h1 className="font-serif text-[28px] font-semibold text-brand-teal-900">All Clinics</h1>
       <p className="mt-1 text-sm text-brand-muted">Every clinic on the platform, regardless of status.</p>
 
-      <div className="mt-6 flex gap-1.5">
+      <div className="mt-6 flex flex-wrap gap-1.5">
         {tabs.map((item) => (
           <button
             key={item.value}
             type="button"
             onClick={() => setTab(item.value)}
-            className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition ${
+            className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition max-lg:min-h-10 ${
               tab === item.value
                 ? "border-brand-teal-900 bg-brand-teal-900 text-white"
                 : "border-brand-line text-brand-muted hover:bg-brand-cream"
@@ -135,8 +135,9 @@ export function AdminAllClinicsScreen() {
             No clinics in this category.
           </div>
         ) : (
-          <table className="w-full border-collapse">
-            <thead>
+          // Below 1280px every row becomes a small card: five columns do not fit
+          <table className="block w-full border-collapse xl:table">
+            <thead className="hidden xl:table-header-group">
               <tr>
                 <th className="border-b border-brand-line px-3 py-2.5 text-left text-[11px] font-semibold text-brand-muted">
                   Clinic
@@ -153,29 +154,32 @@ export function AdminAllClinicsScreen() {
                 <th className="border-b border-brand-line px-3 py-2.5" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block xl:table-row-group">
               {clinics.map((clinic) => (
-                <tr key={clinic._id}>
-                  <td className="border-b border-brand-line px-3 py-3 text-sm font-semibold text-brand-ink">
+                <tr
+                  key={clinic._id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-brand-line py-4 xl:table-row"
+                >
+                  <td className="w-full text-sm font-semibold text-brand-ink xl:w-auto xl:border-b xl:border-brand-line xl:px-3 xl:py-3">
                     {clinic.clinicName}
                   </td>
-                  <td className="border-b border-brand-line px-3 py-3 text-xs text-brand-muted">
+                  <td className="w-full break-all text-xs text-brand-muted xl:w-auto xl:break-normal xl:border-b xl:border-brand-line xl:px-3 xl:py-3">
                     {clinic.owner.memberEmail}
                   </td>
-                  <td className="border-b border-brand-line px-3 py-3">
+                  <td className="xl:border-b xl:border-brand-line xl:px-3 xl:py-3">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-[10.5px] font-bold ${statusPillClass[clinic.clinicStatus]}`}
                     >
                       {clinic.clinicStatus}
                     </span>
                   </td>
-                  <td className="border-b border-brand-line px-3 py-3 text-sm text-brand-ink">
+                  <td className="text-sm text-brand-ink xl:border-b xl:border-brand-line xl:px-3 xl:py-3">
                     {clinic.clinicReviewCount > 0
                       ? `${clinic.clinicRating.toFixed(1)} (${clinic.clinicReviewCount})`
                       : "—"}
                   </td>
-                  <td className="border-b border-brand-line px-3 py-3">
-                    <div className="flex justify-end gap-1.5">
+                  <td className="w-full xl:w-auto xl:border-b xl:border-brand-line xl:px-3 xl:py-3">
+                    <div className="flex flex-wrap gap-1.5 xl:flex-nowrap max-xl:*:inline-flex max-xl:*:min-h-10 max-xl:*:items-center max-xl:*:px-3 max-xl:*:text-xs xl:justify-end">
                       {clinic.licenses.length > 0 && (
                         <button
                           type="button"

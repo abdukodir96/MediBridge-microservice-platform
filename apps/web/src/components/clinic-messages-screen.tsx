@@ -20,7 +20,7 @@ export function ClinicMessagesScreen() {
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
-      <div className="grid min-h-[720px] w-full lg:h-[calc(100svh-150px)] lg:min-h-[680px] lg:max-h-[820px] overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-[720px] w-full lg:h-[calc(100svh-150px)] lg:min-h-[680px] lg:max-h-[820px] overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role="clinic"
           navigation={clinicNavigation}

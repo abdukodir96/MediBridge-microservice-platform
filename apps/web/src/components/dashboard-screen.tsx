@@ -126,7 +126,7 @@ export function DashboardScreen({ role }: { role: DashboardRole }) {
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
-      <div className="grid min-h-[650px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-[650px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role={role}
           navigation={navigation}
@@ -446,7 +446,7 @@ function PatientBookings() {
           No bookings yet. Find a clinic to get started.
         </div>
       ) : (
-        <div className="max-h-[340px] space-y-3 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
+        <div className="space-y-3 lg:max-h-[340px] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]">
           {bookings.map((booking) => (
             <article
               key={booking._id}
@@ -467,14 +467,14 @@ function PatientBookings() {
                       <button
                         type="button"
                         onClick={() => setDocumentsOfId(booking._id)}
-                        className="mt-1 cursor-pointer text-xs font-bold text-brand-teal-700 hover:underline"
+                        className="-mb-2 -mt-1 block cursor-pointer py-2 text-xs font-bold text-brand-teal-700 hover:underline"
                       >
                         📎 Documents ({booking.documents.length})
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-4 sm:block sm:text-right">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 sm:block sm:text-right">
                   <span
                     className={`inline-flex rounded-full px-3 py-1.5 text-xs font-bold uppercase ${statusTones[booking.bookingStatus]}`}
                   >
@@ -573,7 +573,7 @@ function ReviewForm({
               role="radio"
               aria-checked={rating === value}
               onClick={() => setRating(value)}
-              className={`cursor-pointer text-2xl leading-none ${value <= rating ? "text-brand-gold" : "text-brand-line"}`}
+              className={`cursor-pointer text-2xl leading-none max-sm:p-1.5 ${value <= rating ? "text-brand-gold" : "text-brand-line"}`}
             >
               ★
             </button>
@@ -716,7 +716,7 @@ function ClinicRequests() {
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-line border-t-brand-teal-700" />
         </div>
       ) : (
-        <div className="max-h-[360px] space-y-3 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
+        <div className="space-y-3 lg:max-h-[360px] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]">
           {requests.map((request) => {
             const flag = request.patient.memberCountry
               ? countryFlags[request.patient.memberCountry]

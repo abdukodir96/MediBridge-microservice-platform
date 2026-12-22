@@ -139,7 +139,7 @@ function SearchSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className={`mt-1 flex w-full cursor-pointer items-center justify-between bg-transparent text-left font-medium text-brand-ink outline-none ${large ? "px-7 text-xl" : "px-5 text-base"}`}
+        className={`-mb-2 flex w-full cursor-pointer items-center justify-between bg-transparent pb-2 pt-1 text-left font-medium text-brand-ink outline-none ${large ? "px-7 text-xl" : "px-5 text-base"}`}
       >
         <span className="truncate">{value || placeholder}</span>
         <span className={`ml-4 shrink-0 text-xs text-brand-teal-700 transition-transform duration-[350ms] ease-out ${open ? "rotate-180" : "rotate-0"}`}>▼</span>

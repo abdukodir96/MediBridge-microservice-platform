@@ -33,7 +33,7 @@ export function SiteHeader() {
   if (hidden) return null;
 
   return (
-    <header className="relative z-40 flex items-center justify-between border-b border-brand-line bg-background px-6 py-4 shadow-[0_8px_16px_-12px_rgba(13,59,59,0.2)] sm:px-10">
+    <header className="relative z-40 flex items-center justify-between border-b border-brand-line bg-background px-4 py-4 shadow-[0_8px_16px_-12px_rgba(13,59,59,0.2)] sm:px-10">
       <Logo />
       <nav className="hidden items-center gap-17.5 text-[22.5px] font-medium text-brand-muted lg:flex">
         {navLinks.map((link) => (
@@ -51,7 +51,7 @@ export function SiteHeader() {
         ))}
         <NavAuthLinks />
       </nav>
-      <div className="flex items-center gap-5 sm:gap-6.25">
+      <div className="flex shrink-0 items-center gap-3 sm:gap-6.25">
         <span className="hidden items-center gap-[7.5px] text-[17.5px] font-medium text-brand-muted sm:flex">
           🌐 EN
         </span>
@@ -73,13 +73,13 @@ export function SiteHeader() {
           <>
             <Link
               href="/login"
-              className="text-[17.5px] font-semibold text-brand-teal-700"
+              className="whitespace-nowrap py-2.5 text-sm font-semibold text-brand-teal-700 sm:py-0 sm:text-[17.5px]"
             >
               Log in
             </Link>
             <Link
               href="/signup"
-              className="rounded-[11px] bg-brand-teal-700 px-6.25 py-[12.5px] text-[17.5px] font-semibold text-white hover:bg-brand-teal-900"
+              className="whitespace-nowrap rounded-[11px] bg-brand-teal-700 px-3 py-2.5 text-sm sm:px-6.25 sm:py-[12.5px] sm:text-[17.5px] font-semibold text-white hover:bg-brand-teal-900"
             >
               Get started
             </Link>

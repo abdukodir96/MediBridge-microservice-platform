@@ -220,7 +220,7 @@ export function ClinicBookingRequestsScreen() {
 
   return (
     <main className="flex-1 bg-white py-4 lg:py-5">
-      <div className="grid min-h-[760px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-[760px] w-full overflow-hidden border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <DashboardSidebar
           role="clinic"
           navigation={clinicNavigation}
@@ -278,8 +278,9 @@ export function ClinicBookingRequestsScreen() {
             </div>
           ) : (
             <div
-              className="mt-4 grid h-[1160px] gap-4 overflow-y-auto overscroll-contain pr-2 sm:h-[920px] [scrollbar-gutter:stable]"
-              style={{ gridAutoRows: "calc((100% - 3rem) / 4)" }}
+              // Four fixed rows only on a wide screen: on a phone the buttons of a
+              // request would be cut off
+              className="mt-4 grid gap-4 lg:h-[920px] lg:auto-rows-[calc((100%-3rem)/4)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]"
             >
               {visibleBookings.map((booking) => (
                 <BookingRequestCard
@@ -352,7 +353,7 @@ function BookingRequestCard({
             <button
               type="button"
               onClick={() => setShowDocuments(true)}
-              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
+              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 max-lg:min-h-9 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
             >
               📎 Documents ({booking.documents.length})
             </button>
@@ -369,7 +370,7 @@ function BookingRequestCard({
                   confirmButtonColor: "#125453",
                 })
               }
-              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
+              className="cursor-pointer rounded-full border border-brand-line px-3 py-1 max-lg:min-h-9 text-xs font-bold text-brand-teal-700 transition hover:bg-brand-cream"
             >
               📝 Patient note
             </button>

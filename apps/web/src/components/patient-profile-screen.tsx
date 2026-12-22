@@ -354,7 +354,7 @@ export function PatientProfileScreen() {
 
   return (
     <main className="relative z-20 flex-1 bg-white py-4 lg:py-5">
-      <div className="relative z-20 grid min-h-[650px] w-full overflow-visible border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
+      <div className="relative z-20 grid grid-cols-1 min-h-[650px] w-full overflow-visible border border-brand-line bg-white lg:grid-cols-[310px_minmax(0,1fr)]">
         <ProfileSidebar
           profileImage={avatarSrc}
           fullName={fullName}

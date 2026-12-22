@@ -119,7 +119,7 @@ export function ChatPanel({
                     }`}
                   >
                     <p
-                      className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
+                      className={`max-w-full break-words rounded-2xl px-4 py-3 text-sm leading-6 ${
                         isMine
                           ? "rounded-br-sm bg-brand-teal-700 text-white"
                           : "rounded-bl-sm border border-brand-line bg-white text-brand-ink"
