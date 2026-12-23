@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useApolloClient } from "@apollo/client/react";
 import { clearSession } from "@/lib/session";
 
-export type MemberType = "PATIENT" | "CLINIC";
+export type MemberType = "PATIENT" | "CLINIC" | "ADMIN";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -25,10 +25,24 @@ export function useMemberType() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-export function NavAuthLinks() {
-  const pathname = usePathname();
+export function useLogOut() {
   const router = useRouter();
   const apolloClient = useApolloClient();
+
+  return async () => {
+    clearSession();
+    // Clears Apollo's InMemoryCache without refetching active queries — the
+    // next page is /login anyway. Without this, a subsequent login as a
+    // different member could briefly show the previous session's cached
+    // getMyProfile/getMyBookings results before fresh data arrives.
+    await apolloClient.clearStore();
+    router.push("/login");
+  };
+}
+
+export function NavAuthLinks() {
+  const pathname = usePathname();
+  const logOut = useLogOut();
   const memberType = useMemberType();
   const previewType: MemberType =
     pathname.startsWith("/dashboard/clinic") ? "CLINIC" : "PATIENT";
@@ -45,17 +59,6 @@ export function NavAuthLinks() {
     document.addEventListener("pointerdown", closeOnOutsideClick);
     return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
   }, []);
-
-  const logOut = async () => {
-    clearSession();
-    // Clears Apollo's InMemoryCache without refetching active queries — the
-    // next page is /login anyway. Without this, a subsequent login as a
-    // different member could briefly show the previous session's cached
-    // getMyProfile/getMyBookings results before fresh data arrives.
-    await apolloClient.clearStore();
-    setOpen(false);
-    router.push("/login");
-  };
 
   if (visibleType !== "PATIENT" && visibleType !== "CLINIC") return null;
 
@@ -105,7 +108,10 @@ export function NavAuthLinks() {
         <button
           type="button"
           role="menuitem"
-          onClick={() => void logOut()}
+          onClick={() => {
+            setOpen(false);
+            void logOut();
+          }}
           className="block w-full rounded-lg px-3.5 py-2.5 text-left font-semibold text-red-600 transition hover:bg-red-50"
         >
           Log out

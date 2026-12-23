@@ -1,4 +1,19 @@
 {
+  "nav": {
+    "title": "Menu",
+    "open": "Open menu",
+    "close": "Close menu",
+    "findClinics": "Find Clinics",
+    "forClinics": "For Clinics",
+    "myPage": "My Page",
+    "myClinic": "My Clinic",
+    "editProfile": "Edit profile",
+    "adminPanel": "Admin panel",
+    "language": "Language",
+    "logIn": "Log in",
+    "signUp": "Sign up",
+    "logOut": "Log out"
+  },
   "landing": {
     "badge": "✦ 1.17M+ patients trust Korea every year",
     "heroTitleStart": "Your bridge to Korea's",

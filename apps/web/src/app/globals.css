@@ -39,6 +39,11 @@ button:disabled,
   cursor: not-allowed;
 }
 
+/* The page behind the phone menu stays still */
+html:has(.site-menu[open]) {
+  overflow: hidden;
+}
+
 @keyframes booking-step-enter {
   from {
     opacity: 0;

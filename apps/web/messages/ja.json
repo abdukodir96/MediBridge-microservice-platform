@@ -1,4 +1,19 @@
 {
+  "nav": {
+    "title": "メニュー",
+    "open": "メニューを開く",
+    "close": "メニューを閉じる",
+    "findClinics": "クリニックを探す",
+    "forClinics": "クリニックの登録",
+    "myPage": "My Page",
+    "myClinic": "My Clinic",
+    "editProfile": "プロフィールを編集",
+    "adminPanel": "管理画面",
+    "language": "言語",
+    "logIn": "ログイン",
+    "signUp": "新規登録",
+    "logOut": "ログアウト"
+  },
   "landing": {
     "badge": "✦ 毎年117万人以上の患者様が韓国を信頼しています",
     "heroTitleStart": "韓国の",

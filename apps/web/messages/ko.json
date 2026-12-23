@@ -1,4 +1,19 @@
 {
+  "nav": {
+    "title": "메뉴",
+    "open": "메뉴 열기",
+    "close": "메뉴 닫기",
+    "findClinics": "클리닉 찾기",
+    "forClinics": "클리닉 등록",
+    "myPage": "My Page",
+    "myClinic": "My Clinic",
+    "editProfile": "프로필 수정",
+    "adminPanel": "관리자 페이지",
+    "language": "언어",
+    "logIn": "로그인",
+    "signUp": "회원가입",
+    "logOut": "로그아웃"
+  },
   "landing": {
     "badge": "✦ 매년 117만 명 이상의 환자가 한국을 신뢰합니다",
     "heroTitleStart": "한국의",

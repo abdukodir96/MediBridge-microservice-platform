@@ -1,4 +1,19 @@
 {
+  "nav": {
+    "title": "菜单",
+    "open": "打开菜单",
+    "close": "关闭菜单",
+    "findClinics": "寻找诊所",
+    "forClinics": "登记诊所",
+    "myPage": "My Page",
+    "myClinic": "My Clinic",
+    "editProfile": "编辑资料",
+    "adminPanel": "管理后台",
+    "language": "语言",
+    "logIn": "登录",
+    "signUp": "注册",
+    "logOut": "退出登录"
+  },
   "landing": {
     "badge": "✦ 每年超过117万患者信赖韩国医疗",
     "heroTitleStart": "通往韩国",

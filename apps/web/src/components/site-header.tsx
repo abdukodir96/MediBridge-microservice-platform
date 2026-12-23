@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Link as PlainLink } from "@/lib/plain-navigation";
 import { Logo } from "@/components/logo";
+import { MobileMenu } from "@/components/mobile-menu";
 import { NavAuthLinks, useMemberType } from "@/components/nav-auth-links";
 import { useChromeHidden } from "@/components/chrome-visibility";
 import { useProfileImage } from "@/components/use-profile-image";
@@ -70,21 +71,25 @@ export function SiteHeader() {
             />
           </PlainLink>
         ) : (
-          <>
+          // An admin has no page here, only the menu below lg
+          <div className={`items-center gap-3 sm:gap-6.25 ${memberType === "ADMIN" ? "hidden lg:flex" : "flex"}`}>
+            {/* A phone has no room for both beside the menu button, and a very
+                narrow one for neither: the menu has them too */}
             <Link
               href="/login"
-              className="whitespace-nowrap py-2.5 text-sm font-semibold text-brand-teal-700 sm:py-0 sm:text-[17.5px]"
+              className="hidden whitespace-nowrap text-[17.5px]/[25px] font-semibold text-brand-teal-700 sm:block"
             >
               Log in
             </Link>
             <Link
               href="/signup"
-              className="whitespace-nowrap rounded-[11px] bg-brand-teal-700 px-3 py-2.5 text-sm sm:px-6.25 sm:py-[12.5px] sm:text-[17.5px] font-semibold text-white hover:bg-brand-teal-900"
+              className="whitespace-nowrap rounded-[11px] bg-brand-teal-700 px-3 py-2.5 text-sm max-[349px]:hidden sm:px-6.25 sm:py-[12.5px] sm:text-[17.5px] font-semibold text-white hover:bg-brand-teal-900"
             >
               Get started
             </Link>
-          </>
+          </div>
         )}
+        <MobileMenu memberType={memberType} />
       </div>
     </header>
   );
