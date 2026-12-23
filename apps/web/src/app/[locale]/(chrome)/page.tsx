@@ -3,7 +3,6 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { TrustStats } from "@/components/trust-stats";
 import { ClinicSearchBar } from "@/components/clinic-search-bar";
-import { Testimonials } from "@/components/testimonials";
 import { fetchClinics } from "@/lib/graphql/clinics";
 import { CARD_GRADIENTS, clinicBadge } from "@/lib/clinic-card";
 import { titleCaseEnum } from "@/lib/clinic-format";
@@ -124,8 +123,6 @@ export default async function Home() {
           ))}
         </div>
       </section>
-
-      <Testimonials />
 
       {/* HOW IT WORKS */}
       <section className="relative z-10 bg-brand-teal-900 px-6 py-12 text-white shadow-[0_-8px_16px_-12px_rgba(13,59,59,0.3)] sm:px-10 sm:py-14">
