@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 
 export function generateStaticParams() {
@@ -8,8 +9,10 @@ export function generateStaticParams() {
 
 // Deliberately thin — <html>/<body>/Providers/fonts all live in the shared
 // root layout (app/layout.tsx), which already reads the locale itself via
-// getLocale(). This layout's only job is to validate the URL's locale
-// segment and enable static rendering for this subtree.
+// getLocale(). This layout validates the URL's locale segment, enables static
+// rendering for this subtree and gives it its own messages: the root layout is
+// not rendered again on a client-side navigation, so coming here from the
+// English-only dashboard would leave its English ones in place.
 export default async function LocaleLayout({
   children,
   params,
@@ -24,5 +27,9 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
 
-  return children;
+  return (
+    <NextIntlClientProvider locale={locale} messages={await getMessages()}>
+      {children}
+    </NextIntlClientProvider>
+  );
 }
