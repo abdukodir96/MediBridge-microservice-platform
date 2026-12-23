@@ -3,7 +3,6 @@ import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ClinicBookingCard } from "@/components/clinic-booking-card";
-import { ClinicProfileStats } from "@/components/clinic-profile-stats";
 import { ClinicReviews } from "@/components/clinic-reviews";
 import { fetchClinicProfile, type ClinicProcedure, type ClinicProfile } from "@/lib/graphql/clinic-profile";
 import { langLabel, titleCaseEnum } from "@/lib/clinic-format";
@@ -143,7 +142,6 @@ export default async function ClinicProfilePage({
 							<span>📍 {clinic.clinicAddress}</span>
 							<span>🗣 {clinic.clinicLangs.map(langLabel).join(" · ")}</span>
 						</div>
-						<ClinicProfileStats clinicSlug={id} />
 						<div className="mt-5 flex flex-wrap gap-2">
 							{tags.map((tag) => (
 								<span key={tag} className="rounded-full bg-brand-teal-100 px-3 py-1.5 text-xs font-semibold text-brand-teal-700">{tag}</span>

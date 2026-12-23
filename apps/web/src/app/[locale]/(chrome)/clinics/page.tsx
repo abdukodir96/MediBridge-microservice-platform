@@ -1,6 +1,5 @@
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
-import { LikeButton } from "@/components/like-button";
 import { Pagination } from "@/components/pagination";
 import { ClinicsFilterPanel, ClinicsSort } from "@/components/clinics-filter-panel";
 import { fetchClinics } from "@/lib/graphql/clinics";
@@ -127,7 +126,6 @@ export default async function ClinicsPage({
                       <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-brand-teal-700">
                         ✦ {clinicBadgeKey(clinic) === "VERIFIED" ? t("verified") : clinicBadge(clinic)}
                       </span>
-                      <LikeButton />
                     </div>
                     <div className="flex flex-1 flex-col p-3.5 sm:p-5">
                       <Link href={`/clinics/${clinic._id}`} className="mb-2 block break-words text-lg font-bold text-brand-ink hover:text-brand-teal-700 sm:text-xl">
